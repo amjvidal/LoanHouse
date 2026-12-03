@@ -680,6 +680,13 @@ input:focus, select:focus, textarea:focus {
   font-weight: 600;
   color: var(--cor-primaria);
 }
+.campo-inquilino input:disabled {
+  background: #f8fafc;
+  color: var(--cor-primaria);
+  border-color: #e2e8f0;
+  cursor: default;
+  opacity: 1;
+}
 
 .divisor-secao {
   border: none;
