@@ -160,11 +160,18 @@ function renderizarDia(dia) {
   const htmlEventos = eventosDoDia.map((e) => {
     const horaTexto = e.hora ? `<span class="item-calendario__hora">${escaparHtml(e.hora)}</span>` : "";
     const rotuloTipo = ROTULOS_TIPO_EVENTO[e.tipo] || "Evento";
-    const casaTexto = e.casaId ? ` · ${e.casaId}` : "";
+    const codigoCasa = String(e.casaId ?? "").trim().toUpperCase();
+    const casaTexto = codigoCasa ? ` · ${codigoCasa}` : "";
+    const casaBadge = codigoCasa
+      ? `<span class="item-calendario__casa">${escaparHtml(codigoCasa)}</span>`
+      : "";
     return `
       <button type="button" class="item-calendario item-calendario--evento" data-evento-id="${escaparHtml(e.id)}" title="${escaparHtml(rotuloTipo)}: ${escaparHtml(e.titulo)}${escaparHtml(casaTexto)}">
-        ${horaTexto}
-        <span class="item-calendario__titulo">${escaparHtml(e.titulo)}</span>
+        <span class="item-calendario__linha">
+          ${horaTexto}
+          <span class="item-calendario__titulo">${escaparHtml(e.titulo)}</span>
+        </span>
+        ${casaBadge}
       </button>
     `;
   }).join("");
