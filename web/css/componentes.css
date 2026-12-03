@@ -1804,6 +1804,295 @@ input:focus, select:focus, textarea:focus {
   white-space: pre-wrap;
 }
 
+/* Relatórios Mensais (#175) */
+.relatorios-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.relatorios-barra__acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.grade-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  background: #ffffff;
+  border: 1px solid #e6ebf1;
+  border-top: 4px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 20px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
+}
+
+.kpi-card--sucesso {
+  border-top-color: var(--cor-alugada);
+}
+
+.kpi-card--alerta {
+  border-top-color: var(--cor-atrasada);
+  background: #fffdfd;
+}
+
+.kpi-card--primario {
+  border-top-color: var(--cor-primaria);
+}
+
+.kpi-card__rotulo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.kpi-card__valor {
+  font-family: var(--fonte-titulo);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--cor-texto);
+  line-height: 1.2;
+}
+
+.kpi-card__detalhe {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--cor-texto-suave);
+}
+
+.grafico-evolucao {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+  padding-top: 12px;
+}
+
+.grafico-coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+
+.grafico-coluna--ativo {
+  background: #f0f6fc;
+  border-color: #bfdbfe;
+}
+
+.grafico-coluna__total {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto);
+  text-align: center;
+}
+
+.grafico-coluna__trilha {
+  width: 100%;
+  max-width: 54px;
+  height: 150px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.grafico-barra {
+  width: 100%;
+  transition: height 0.25s ease;
+}
+
+.grafico-barra--recebido {
+  background: #2e7d32;
+}
+
+.grafico-barra--pendente {
+  background: #2563eb;
+}
+
+.grafico-barra--atrasado {
+  background: #c62828;
+}
+
+.grafico-coluna__mes {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.grafico-coluna__taxa {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.filtros-extrato {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtro-pilula {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.filtro-pilula:hover {
+  background: #f8fafc;
+  border-color: var(--cor-primaria);
+}
+
+.filtro-pilula--ativo {
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+  color: #ffffff;
+}
+
+.filtro-pilula--ativo:hover {
+  background: var(--cor-primaria-hover);
+}
+
+.tabela-rolagem {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela-relatorio {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.tabela-relatorio th {
+  text-align: left;
+  padding: 12px 14px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.tabela-relatorio td {
+  padding: 14px;
+  border-bottom: 1px solid #edf2f7;
+  color: var(--cor-texto);
+  vertical-align: middle;
+}
+
+.tabela-relatorio tbody tr:hover {
+  background: #f8fafc;
+}
+
+.tabela-relatorio__link {
+  font-weight: 700;
+  color: var(--cor-primaria);
+  text-decoration: none;
+}
+
+.tabela-relatorio__link:hover {
+  text-decoration: underline;
+}
+
+.tabela-relatorio__sub {
+  display: block;
+  font-size: 14px;
+  color: var(--cor-texto-suave);
+}
+
+.painel-subrelatorio {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.painel-subrelatorio__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.painel-subrelatorio__titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.painel-subrelatorio__metricas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e6ebf1;
+  border-radius: 10px;
+}
+
+.painel-subrelatorio__metricas > div {
+  display: grid;
+  gap: 2px;
+}
+
+.lista-relatorio-simples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.lista-relatorio-simples__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #e6ebf1;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.lista-relatorio-simples__direita {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 @media (max-width: 960px) {
   .colunas-situacao,
   .grade-casas-continua,
@@ -1814,7 +2103,38 @@ input:focus, select:focus, textarea:focus {
   .grade-campos--3col,
   .cartao-contrato__grade,
   .ficha-inquilino-atalhos,
-  .resumo-pagamentos {
+  .resumo-pagamentos,
+  .grade-kpis {
     grid-template-columns: 1fr;
+  }
+
+  .grafico-evolucao {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  body:not(.pagina-login) {
+    display: block;
+  }
+
+  .topo,
+  .usuario-chip,
+  .relatorios-barra__acoes,
+  .calendario-navegacao button,
+  .filtros-extrato {
+    display: none !important;
+  }
+
+  .conteudo {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .cartao-secao,
+  .kpi-card,
+  .painel-subrelatorio {
+    break-inside: avoid;
+    box-shadow: none;
   }
 }

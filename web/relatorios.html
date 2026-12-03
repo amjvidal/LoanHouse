@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatórios Mensais · LoanHouse</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <script src="js/components/guarda-rota.js"></script>
+</head>
+<body>
+  <header class="topo"><nav class="menu" data-menu></nav></header>
+  <main class="conteudo">
+    <header class="painel-topo">
+      <div>
+        <h1 class="painel-topo__titulo">Relatórios Mensais</h1>
+        <p class="painel-topo__subtitulo" data-subtitulo-relatorio>Resumo financeiro, contas e operação • Carregando...</p>
+      </div>
+      <div class="usuario-chip">
+        <span class="usuario-chip__avatar" data-usuario-iniciais></span>
+        <span class="usuario-chip__nome" data-usuario-nome></span>
+      </div>
+    </header>
+
+    <div class="pilha-secoes">
+      <!-- Barra de navegação do mês e ações de exportação -->
+      <section class="relatorios-barra" aria-label="Seleção de mês e exportação">
+        <div class="calendario-navegacao">
+          <button id="btn-mes-anterior" class="botao botao--secundario botao--icone" type="button" aria-label="Mês anterior">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <h2 class="calendario-mes-titulo" data-mes-ano>Carregando...</h2>
+          <button id="btn-proximo-mes" class="botao botao--secundario botao--icone" type="button" aria-label="Próximo mês">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+          <button id="btn-mes-atual" class="botao botao--secundario botao--compacto" type="button">Mês Atual</button>
+        </div>
+
+        <div class="relatorios-barra__acoes">
+          <button id="btn-exportar-csv" class="botao botao--secundario botao--compacto" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Exportar CSV</span>
+          </button>
+
+          <button id="btn-imprimir" class="botao botao--primario botao--compacto" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Imprimir / PDF</span>
+          </button>
+        </div>
+      </section>
+
+      <p class="mensagem-erro" data-erro-relatorios role="alert" hidden></p>
+
+      <!-- 1. Cartões de KPIs do Mês -->
+      <section class="grade-kpis" data-kpis-relatorio aria-live="polite" aria-label="Indicadores financeiros e de ocupação">
+        <p class="vazio">Carregando indicadores do mês...</p>
+      </section>
+
+      <!-- 2. Evolução dos últimos 6 meses -->
+      <section class="cartao-secao">
+        <div class="secao-cabecalho secao-cabecalho--compacto">
+          <div>
+            <h2 class="cartao-secao__titulo">Evolução Financeira (Últimos 6 Meses)</h2>
+            <p class="cartao-secao__subtitulo">Comparativo entre aluguéis recebidos e valores em aberto ou atraso</p>
+          </div>
+          <div class="calendario-legenda">
+            <span class="legenda-item"><span class="legenda-ponto legenda-ponto--evento" aria-hidden="true"></span> Recebido</span>
+            <span class="legenda-item"><span class="legenda-ponto legenda-ponto--vencimento" aria-hidden="true"></span> Pendente</span>
+            <span class="legenda-item"><span class="legenda-ponto legenda-ponto--atraso" aria-hidden="true"></span> Atrasado</span>
+          </div>
+        </div>
+        <div class="grafico-evolucao" data-grafico-evolucao>
+          <p class="vazio">Calculando histórico financeiro...</p>
+        </div>
+      </section>
+
+      <!-- 3. Extrato detalhado de aluguéis do mês -->
+      <section class="cartao-secao">
+        <div class="secao-cabecalho secao-cabecalho--compacto">
+          <div>
+            <h2 class="cartao-secao__titulo">Extrato de Aluguéis por Imóvel</h2>
+            <p class="cartao-secao__subtitulo" data-resumo-extrato>Situação individual de cada imóvel na referência</p>
+          </div>
+          <div class="filtros-extrato" role="group" aria-label="Filtrar extrato por situação" data-filtros-extrato>
+            <button type="button" class="filtro-pilula filtro-pilula--ativo" data-filtro="todos">Todos</button>
+            <button type="button" class="filtro-pilula" data-filtro="atrasado">Atrasados</button>
+            <button type="button" class="filtro-pilula" data-filtro="pendente">Pendentes</button>
+            <button type="button" class="filtro-pilula" data-filtro="pago">Pagos</button>
+            <button type="button" class="filtro-pilula" data-filtro="vaga">Vagas</button>
+          </div>
+        </div>
+
+        <div class="tabela-rolagem" data-extrato-alugueis>
+          <p class="vazio">Carregando extrato de aluguéis...</p>
+        </div>
+      </section>
+
+      <!-- 4. Contas de Água (Compesa), Luz (Celpe) e IPTU -->
+      <section class="cartao-secao">
+        <header class="cartao-secao__cabecalho">
+          <h2 class="cartao-secao__titulo">Contas de Água, Luz e IPTU</h2>
+          <p class="cartao-secao__subtitulo">Lançamentos da Compesa e Celpe no mês e situação do IPTU anual dos imóveis</p>
+        </header>
+
+        <div class="grade-campos grade-campos--2col" data-contas-iptu>
+          <p class="vazio">Carregando resumo de contas e IPTU...</p>
+        </div>
+      </section>
+
+      <!-- 5. Resumo Operacional do Mês -->
+      <section class="cartao-secao">
+        <header class="cartao-secao__cabecalho">
+          <h2 class="cartao-secao__titulo">Resumo Operacional do Mês</h2>
+          <p class="cartao-secao__subtitulo">Movimentação de contratos, chamados de manutenção e alertas de estoque</p>
+        </header>
+
+        <div class="grade-campos grade-campos--3col" data-resumo-operacional>
+          <p class="vazio">Carregando resumo operacional...</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="js/pages/relatorios.js"></script>
+</body>
+</html>

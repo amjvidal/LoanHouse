@@ -17,7 +17,7 @@ const ITENS = [
   { id: "calendario", rotulo: "Calendário", href: "calendario.html" },
   { id: "parceiros", rotulo: "Parceiros", href: "parceiros.html" },
   { id: "estoque", rotulo: "Estoque", href: "estoque.html" },
-  { id: "relatorios", rotulo: "Relatórios Mensais", href: "calendario.html#relatorios" },
+  { id: "relatorios", rotulo: "Relatórios Mensais", href: "relatorios.html" },
 ];
 
 // Monta a barra lateral em toda página interna. "ativo" é o id da página atual.

@@ -63,6 +63,11 @@ export async function listarContratosAtivos() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
+export async function listarTodosContratos() {
+  const snap = await getDocs(contratos);
+  return ordenarHistoricoContratos(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+}
+
 export async function listarContratosPorCasa(casaId) {
   const codigoLimpo = String(casaId ?? "").trim().toUpperCase();
   if (!codigoLimpo) return [];
