@@ -1438,3 +1438,40 @@ test("revisão de segurança e proteção de dados pessoais (LGPD) em todas as r
   assert.match(regras, /match \/parceiros\/\{id\}/);
   assert.match(regras, /textoLimitado\(request\.resource\.data\.servico,\s*80\)/);
 });
+
+test("revisão de acessibilidade, contraste, tamanhos mínimos e atributos semânticos (#123)", () => {
+  const baseCss = readFileSync(new URL("../css/base.css", import.meta.url), "utf8");
+  const componentesCss = readFileSync(new URL("../css/componentes.css", import.meta.url), "utf8");
+  const menuJs = readFileSync(new URL("../js/components/menu.js", import.meta.url), "utf8");
+
+  // 1. Base de fonte >= 18px, alvo de toque >= 56px e foco visível configurado
+  assert.match(baseCss, /--texto-base:\s*18px;/);
+  assert.match(baseCss, /--alvo-toque:\s*56px;/);
+  assert.match(baseCss, /:focus-visible\s*\{[^}]*outline:/);
+
+  // 2. Botões de ação e modais com altura confortável
+  assert.match(componentesCss, /\.botao--modal\s*\{[^}]*min-height:\s*4[4-9]px;/);
+  assert.match(componentesCss, /\.secao-cabecalho\s+\.botao\s*\{[^}]*min-height:\s*48px;/);
+
+  // 3. Menu lateral acessível com aria-label e aria-current="page"
+  assert.match(menuJs, /aria-label/);
+  assert.match(menuJs, /aria-current="page"/);
+
+  // 4. Todas as páginas HTML declaram lang="pt-BR" e meta viewport
+  const paginas = [
+    "index.html",
+    "painel.html",
+    "casas.html",
+    "casa.html",
+    "inquilinos.html",
+    "inquilino.html",
+    "calendario.html",
+    "parceiros.html",
+    "estoque.html",
+  ];
+  for (const pagina of paginas) {
+    const html = readFileSync(new URL(`../${pagina}`, import.meta.url), "utf8");
+    assert.match(html, /<html\s+lang="pt-BR">/i, `${pagina} deve declarar lang="pt-BR"`);
+    assert.match(html, /<meta\s+name="viewport"/i, `${pagina} deve declarar viewport`);
+  }
+});

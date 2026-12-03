@@ -24,6 +24,7 @@ const ITENS = [
 export function montarMenu(ativo) {
   const nav = document.querySelector("[data-menu]");
   if (!nav) return;
+  nav.setAttribute("aria-label", "Menu principal");
   const idAtivo = ativo === "casa" ? "casas" : ativo === "inquilino" ? "inquilinos" : ativo;
   nav.innerHTML = `
     <a class="menu__marca" href="painel.html">
@@ -36,12 +37,15 @@ export function montarMenu(ativo) {
       <span class="menu__marca-titulo">LoanHouse</span>
     </a>
     <div class="menu__lista">
-      ${ITENS.map((i) => `
-        <a class="menu__item${i.id === idAtivo ? " menu__item--ativo" : ""}" href="${i.href}">
+      ${ITENS.map((i) => {
+        const ehAtivo = i.id === idAtivo;
+        return `
+        <a class="menu__item${ehAtivo ? " menu__item--ativo" : ""}" href="${i.href}"${ehAtivo ? ' aria-current="page"' : ""}>
           <span class="menu__item-icone">${ICONES[i.id] ?? ""}</span>
           <span>${i.rotulo}</span>
         </a>
-      `).join("")}
+      `;
+      }).join("")}
     </div>
     <div class="menu__rodape">
       <button class="menu__sair" type="button">
