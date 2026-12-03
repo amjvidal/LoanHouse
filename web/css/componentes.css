@@ -247,7 +247,7 @@ input:focus, select:focus, textarea:focus {
 }
 .painel-topo__subtitulo {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cor-texto-suave);
 }
 
@@ -269,7 +269,7 @@ input:focus, select:focus, textarea:focus {
   justify-content: center;
 }
 .usuario-chip__nome {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--cor-texto-suave);
 }
@@ -310,20 +310,20 @@ input:focus, select:focus, textarea:focus {
 }
 .alerta-atraso__subtitulo {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: #475569;
 }
 .alerta-atraso__botao {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 48px;
+  padding: 0 20px;
   border-radius: 10px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   color: var(--cor-primaria);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
   transition: background .15s, border-color .15s;
@@ -350,13 +350,13 @@ input:focus, select:focus, textarea:focus {
 }
 .secao-cabecalho__subtitulo {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cor-texto-suave);
 }
 .secao-cabecalho .botao {
-  min-height: 46px;
-  padding: 0 20px;
-  font-size: 15px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 16px;
 }
 
 .colunas-situacao,
@@ -540,9 +540,9 @@ input:focus, select:focus, textarea:focus {
 }
 
 .botao--compacto {
-  min-height: 46px;
+  min-height: 48px;
   padding: 0 20px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .botao--secundario {
   background: #ffffff;
@@ -587,7 +587,7 @@ input:focus, select:focus, textarea:focus {
 }
 .cartao-secao__subtitulo {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cor-texto-suave);
 }
 
@@ -636,7 +636,7 @@ input:focus, select:focus, textarea:focus {
   background: #ffffff;
   color: #475569;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -747,7 +747,7 @@ input:focus, select:focus, textarea:focus {
 }
 .modal-confirmacao__texto {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
   color: #475569;
 }
@@ -757,7 +757,7 @@ input:focus, select:focus, textarea:focus {
   border-radius: 8px;
   background: #fdf2f2;
   border: 1px solid #ecc6c6;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #8c2323;
 }
@@ -771,7 +771,7 @@ input:focus, select:focus, textarea:focus {
 }
 .campo--modal-pagamento .campo__dica {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--cor-texto-suave);
 }
 .campo-data-br {
@@ -810,9 +810,9 @@ input:focus, select:focus, textarea:focus {
   margin-top: 20px;
 }
 .botao--modal {
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
   border-radius: 9px;
 }
 .botao--perigo-solido {
@@ -1376,11 +1376,11 @@ input:focus, select:focus, textarea:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 5px 8px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -1396,8 +1396,8 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
 }
 .item-calendario__hora {
-  opacity: 0.85;
-  font-size: 11px;
+  opacity: 0.9;
+  font-size: 12px;
 }
 .item-calendario__titulo {
   overflow: hidden;
@@ -1564,10 +1564,12 @@ input:focus, select:focus, textarea:focus {
 .card-foto__btn-excluir {
   background: none;
   border: none;
-  color: #94a3b8;
+  color: #64748b;
   cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
