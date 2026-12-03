@@ -4,6 +4,7 @@ import { montarMenu } from "../components/menu.js";
 import { formatarMoeda, preencherCabecalhoUsuario } from "../components/cartao-casa.js";
 import {
   FILTROS_EXTRATO,
+  calcularSegmentosBarraEvolucao,
   carregarBaseRelatorios,
   filtrarExtratoRelatorio,
   gerarCsvRelatorioMensal,
@@ -135,20 +136,28 @@ function renderizarGraficoEvolucao(evolucao, refSelecionada) {
   }
 
   elGrafico.innerHTML = meses
-    .map((m) => {
-      const pctRecebido = Math.round((m.receitaRecebida / maiorValor) * 100);
-      const pctPendente = Math.round((m.valorPendente / maiorValor) * 100);
-      const pctAtrasado = Math.round((m.valorAtrasado / maiorValor) * 100);
+    .map((m, idx) => {
+      const seg = calcularSegmentosBarraEvolucao(m, maiorValor, 150);
       const selecionado = m.referencia === refSelecionada;
+      const idClip = `clip-barra-evolucao-${idx}`;
+      const ariaDescricao = `${m.rotuloMes}: recebido ${formatarMoeda(m.receitaRecebida)}, pendente ${formatarMoeda(m.valorPendente)}, atrasado ${formatarMoeda(m.valorAtrasado)}`;
 
       return `
         <div class="grafico-coluna${selecionado ? " grafico-coluna--ativo" : ""}">
           <span class="grafico-coluna__total" title="Previsto: ${escaparHtml(formatarMoeda(m.receitaPrevista))}">${escaparHtml(formatarMoeda(m.receitaRecebida))}</span>
-          <div class="grafico-coluna__trilha" role="img" aria-label="${escaparHtml(m.rotuloMes)}: recebido ${escaparHtml(formatarMoeda(m.receitaRecebida))}, pendente ${escaparHtml(formatarMoeda(m.valorPendente))}, atrasado ${escaparHtml(formatarMoeda(m.valorAtrasado))}">
-            ${pctAtrasado > 0 ? `<div class="grafico-barra grafico-barra--atrasado" style="height: ${pctAtrasado}%" title="Atrasado: ${escaparHtml(formatarMoeda(m.valorAtrasado))}"></div>` : ""}
-            ${pctPendente > 0 ? `<div class="grafico-barra grafico-barra--pendente" style="height: ${pctPendente}%" title="Pendente: ${escaparHtml(formatarMoeda(m.valorPendente))}"></div>` : ""}
-            ${pctRecebido > 0 ? `<div class="grafico-barra grafico-barra--recebido" style="height: ${pctRecebido}%" title="Recebido: ${escaparHtml(formatarMoeda(m.receitaRecebida))}"></div>` : ""}
-          </div>
+          <svg class="grafico-coluna__svg" viewBox="0 0 56 150" width="56" height="150" role="img" aria-label="${escaparHtml(ariaDescricao)}">
+            <defs>
+              <clipPath id="${idClip}">
+                <rect x="0" y="0" width="56" height="150" rx="8"/>
+              </clipPath>
+            </defs>
+            <rect x="0" y="0" width="56" height="150" rx="8" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1"/>
+            <g clip-path="url(#${idClip})">
+              ${seg.atrasado.altura > 0 ? `<rect x="0" y="${seg.atrasado.y}" width="56" height="${seg.atrasado.altura}" fill="#c62828"><title>Atrasado: ${escaparHtml(formatarMoeda(m.valorAtrasado))}</title></rect>` : ""}
+              ${seg.pendente.altura > 0 ? `<rect x="0" y="${seg.pendente.y}" width="56" height="${seg.pendente.altura}" fill="#2563eb"><title>Pendente: ${escaparHtml(formatarMoeda(m.valorPendente))}</title></rect>` : ""}
+              ${seg.recebido.altura > 0 ? `<rect x="0" y="${seg.recebido.y}" width="56" height="${seg.recebido.altura}" fill="#2e7d32"><title>Recebido: ${escaparHtml(formatarMoeda(m.receitaRecebida))}</title></rect>` : ""}
+            </g>
+          </svg>
           <span class="grafico-coluna__mes">${escaparHtml(m.rotuloCurto)}</span>
           <span class="grafico-coluna__taxa">${escaparHtml(formatarPercentual(m.taxaAdimplencia))}</span>
         </div>

@@ -113,6 +113,7 @@ import {
 } from "../js/utils/validacao-parceiro.js";
 import {
   FILTROS_EXTRATO,
+  calcularSegmentosBarraEvolucao,
   filtrarExtratoRelatorio,
   gerarCsvRelatorioMensal,
   gerarEvolucaoUltimosMeses,
@@ -1657,4 +1658,14 @@ test("relatórios mensais: KPIs financeiros, ocupação, evolução 6 meses, con
   assert.match(csv, /Referência;Imóvel;Bairro;Inquilino/);
   assert.match(csv, /12\/2026;BOA-202;Boa Vista;Maria Souza;01\/12\/2026;1500,00;Atrasado;—;2/);
   assert.match(csv, /Receita Prevista \(R\$\);3700,00/);
+
+  // 8. Geometria SVG do gráfico de evolução (garante renderização vetorial no PDF)
+  const segDez = calcularSegmentosBarraEvolucao(evolucao.meses[5], evolucao.maiorValor, 150);
+  assert.equal(segDez.recebido.altura + segDez.pendente.altura + segDez.atrasado.altura <= 150, true);
+  assert.equal(segDez.recebido.altura > 0, true);
+  assert.equal(segDez.pendente.altura > 0, true);
+  assert.equal(segDez.atrasado.altura > 0, true);
+  assert.equal(segDez.recebido.y + segDez.recebido.altura, 150);
+  assert.equal(segDez.pendente.y + segDez.pendente.altura, segDez.recebido.y);
+  assert.equal(segDez.atrasado.y + segDez.atrasado.altura, segDez.pendente.y);
 });

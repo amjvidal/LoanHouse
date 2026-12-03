@@ -410,6 +410,55 @@ export function gerarEvolucaoUltimosMeses(
   return { meses, maiorValor };
 }
 
+export function calcularSegmentosBarraEvolucao(mes = {}, maiorValor = 0, alturaMaxima = 150) {
+  const maxAlt = Math.max(10, Math.round(Number(alturaMaxima) || 150));
+  const maximo = Number(maiorValor || 0);
+  if (maximo <= 0) {
+    return {
+      alturaMaxima: maxAlt,
+      recebido: { y: maxAlt, altura: 0 },
+      pendente: { y: maxAlt, altura: 0 },
+      atrasado: { y: maxAlt, altura: 0 },
+    };
+  }
+
+  const minVisivel = 4;
+  let hRec = Number(mes.receitaRecebida || 0) > 0
+    ? Math.max(minVisivel, Math.round((Number(mes.receitaRecebida) / maximo) * maxAlt))
+    : 0;
+  let hPen = Number(mes.valorPendente || 0) > 0
+    ? Math.max(minVisivel, Math.round((Number(mes.valorPendente) / maximo) * maxAlt))
+    : 0;
+  let hAtr = Number(mes.valorAtrasado || 0) > 0
+    ? Math.max(minVisivel, Math.round((Number(mes.valorAtrasado) / maximo) * maxAlt))
+    : 0;
+
+  let excesso = hRec + hPen + hAtr - maxAlt;
+  while (excesso > 0) {
+    if (hRec >= hPen && hRec >= hAtr && hRec > minVisivel) {
+      hRec--;
+    } else if (hPen >= hAtr && hPen > minVisivel) {
+      hPen--;
+    } else if (hAtr > minVisivel) {
+      hAtr--;
+    } else {
+      break;
+    }
+    excesso--;
+  }
+
+  const yRec = maxAlt - hRec;
+  const yPen = yRec - hPen;
+  const yAtr = Math.max(0, yPen - hAtr);
+
+  return {
+    alturaMaxima: maxAlt,
+    recebido: { y: yRec, altura: hRec },
+    pendente: { y: yPen, altura: hPen },
+    atrasado: { y: yAtr, altura: hAtr },
+  };
+}
+
 function escaparCsv(valor) {
   const texto = String(valor ?? "");
   if (texto.includes(";") || texto.includes('"') || texto.includes("\n") || texto.includes("\r")) {
