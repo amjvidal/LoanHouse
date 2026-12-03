@@ -111,6 +111,13 @@ import {
   ordenarParceiros,
   validarParceiro,
 } from "../js/utils/validacao-parceiro.js";
+import {
+  FILTROS_EXTRATO,
+  filtrarExtratoRelatorio,
+  gerarCsvRelatorioMensal,
+  gerarEvolucaoUltimosMeses,
+  gerarRelatorioMensal,
+} from "../js/utils/relatorios.js";
 
 test("gera o código da casa", () => {
   assert.equal(gerarCodigoCasa("Boa Viagem", "123"), "BOA-123");
@@ -1468,10 +1475,186 @@ test("revisão de acessibilidade, contraste, tamanhos mínimos e atributos semâ
     "calendario.html",
     "parceiros.html",
     "estoque.html",
+    "relatorios.html",
   ];
   for (const pagina of paginas) {
     const html = readFileSync(new URL(`../${pagina}`, import.meta.url), "utf8");
     assert.match(html, /<html\s+lang="pt-BR">/i, `${pagina} deve declarar lang="pt-BR"`);
     assert.match(html, /<meta\s+name="viewport"/i, `${pagina} deve declarar viewport`);
   }
+});
+
+test("relatórios mensais: KPIs financeiros, ocupação, evolução 6 meses, contas, operacional e CSV (#175)", () => {
+  const hoje = "2026-12-03";
+  const casas = [
+    { codigo: "SAO-101", bairro: "São José", valorAluguel: 1200, situacao: "alugada", iptuAno: 2026, iptuPago: true },
+    { codigo: "BOA-202", bairro: "Boa Vista", valorAluguel: 1500, situacao: "atrasada", iptuAno: 2026, iptuPago: false },
+    { codigo: "CEN-303", bairro: "Centro", valorAluguel: 1000, situacao: "alugada", iptuAno: 2026, iptuPago: true },
+    { codigo: "SAN-404", bairro: "Santo Antônio", valorAluguel: 900, situacao: "vaga", iptuAno: 2026, iptuPago: true },
+  ];
+
+  const contratos = [
+    {
+      id: "ctr-1",
+      casaId: "SAO-101",
+      inquilinoId: "inq-1",
+      inquilinoNome: "João Carlos",
+      dataInicio: "2026-08-01",
+      dataFim: null,
+      valorAluguel: 1200,
+      diaVencimento: 5,
+      status: "ativo",
+    },
+    {
+      id: "ctr-2",
+      casaId: "BOA-202",
+      inquilinoId: "inq-2",
+      inquilinoNome: "Maria Souza",
+      dataInicio: "2026-10-01",
+      dataFim: null,
+      valorAluguel: 1500,
+      diaVencimento: 1,
+      status: "ativo",
+    },
+    {
+      id: "ctr-3",
+      casaId: "CEN-303",
+      inquilinoId: "inq-3",
+      inquilinoNome: "Carlos Lima",
+      dataInicio: "2026-12-01",
+      dataFim: null,
+      valorAluguel: 1000,
+      diaVencimento: 15,
+      status: "ativo",
+    },
+    {
+      id: "ctr-4",
+      casaId: "SAN-404",
+      inquilinoId: "inq-4",
+      inquilinoNome: "Pedro Alves",
+      dataInicio: "2026-06-01",
+      dataFim: "2026-12-02",
+      valorAluguel: 900,
+      diaVencimento: 10,
+      status: "encerrado",
+      alugariaNovamente: false,
+    },
+  ];
+
+  const pagamentos = [
+    {
+      id: "ctr-1_2026-12",
+      contratoId: "ctr-1",
+      casaId: "SAO-101",
+      inquilinoId: "inq-1",
+      inquilinoNome: "João Carlos",
+      referencia: "2026-12",
+      vencimento: "2026-12-05",
+      valor: 1200,
+      status: "pago",
+      dataPagamento: "2026-12-02",
+    },
+    {
+      id: "ctr-2_2026-12",
+      contratoId: "ctr-2",
+      casaId: "BOA-202",
+      inquilinoId: "inq-2",
+      inquilinoNome: "Maria Souza",
+      referencia: "2026-12",
+      vencimento: "2026-12-01",
+      valor: 1500,
+      status: "pendente",
+    },
+    {
+      id: "ctr-1_2026-11",
+      contratoId: "ctr-1",
+      casaId: "SAO-101",
+      inquilinoId: "inq-1",
+      inquilinoNome: "João Carlos",
+      referencia: "2026-11",
+      vencimento: "2026-11-05",
+      valor: 1200,
+      status: "pago",
+      dataPagamento: "2026-11-04",
+    },
+  ];
+
+  const contas = [
+    { id: "ct1", casaId: "SAO-101", tipo: "agua", referencia: "2026-12", valor: 85.5, vencimento: "2026-12-15", pago: true },
+    { id: "ct2", casaId: "BOA-202", tipo: "luz", referencia: "2026-12", valor: 210, vencimento: "2026-12-10", pago: false },
+    { id: "ct3", casaId: "SAO-101", tipo: "agua", referencia: "2026-11", valor: 80, vencimento: "2026-11-15", pago: true },
+  ];
+
+  const reclamacoes = [
+    { id: "r1", casaId: "BOA-202", data: "2026-12-01", descricao: "Vazamento na torneira", status: "aberta" },
+    { id: "r2", casaId: "SAO-101", data: "2026-12-02", descricao: "Troca de fechadura", status: "resolvida" },
+  ];
+
+  const estoque = [
+    { id: "e1", nome: "Torneira", quantidade: 0, unidade: "unidade" },
+    { id: "e2", nome: "Cimento", quantidade: 5, unidade: "saco" },
+  ];
+
+  const dados = { casas, contratos, pagamentos, contas, reclamacoes, estoque, hoje };
+  const rel = gerarRelatorioMensal("2026-12", dados);
+
+  // 1. KPIs Financeiros (SAO-101 pago 1200, BOA-202 atrasado 1500, CEN-303 projetado pendente 1000)
+  assert.equal(rel.referencia, "2026-12");
+  assert.equal(rel.rotuloMes, "Dezembro/2026");
+  assert.equal(rel.financeiro.receitaPrevista, 3700);
+  assert.equal(rel.financeiro.receitaRecebida, 1200);
+  assert.equal(rel.financeiro.valorAtrasado, 1500);
+  assert.equal(rel.financeiro.valorPendente, 1000);
+  assert.equal(rel.financeiro.valorEmAberto, 2500);
+  assert.equal(rel.financeiro.qtdPagos, 1);
+  assert.equal(rel.financeiro.qtdAtrasados, 1);
+  assert.equal(rel.financeiro.qtdPendentes, 1);
+  assert.equal(rel.financeiro.taxaAdimplencia, 32.4);
+
+  // 2. Ocupação e Vacância (3 ocupadas, 1 vaga SAN-404 com R$ 900 parados)
+  assert.equal(rel.ocupacao.totalCasas, 4);
+  assert.equal(rel.ocupacao.casasOcupadas, 3);
+  assert.equal(rel.ocupacao.casasVagas, 1);
+  assert.equal(rel.ocupacao.taxaOcupacao, 75);
+  assert.equal(rel.ocupacao.receitaPotencialParada, 900);
+
+  // 3. Ordenação do extrato (atrasado -> pendente -> pago -> vaga) e filtros
+  assert.deepEqual(
+    rel.extratoAlugueis.map((i) => `${i.casaId}:${i.status}`),
+    ["BOA-202:atrasado", "CEN-303:pendente", "SAO-101:pago", "SAN-404:vaga"]
+  );
+  assert.equal(rel.extratoAlugueis[0].diasAtraso, 2);
+  assert.equal(filtrarExtratoRelatorio(rel.extratoAlugueis, FILTROS_EXTRATO.ATRASADO).length, 1);
+  assert.equal(filtrarExtratoRelatorio(rel.extratoAlugueis, FILTROS_EXTRATO.VAGA).length, 1);
+
+  // 4. Contas do mês e IPTU
+  assert.equal(rel.contas.totalAgua, 85.5);
+  assert.equal(rel.contas.totalLuz, 210);
+  assert.equal(rel.contas.pendentesValor, 210);
+  assert.equal(rel.contas.qtdPendentes, 1);
+  assert.equal(rel.iptu.emDia, 3);
+  assert.equal(rel.iptu.pendentes, 1);
+  assert.equal(rel.iptu.casasPendentes[0].codigo, "BOA-202");
+
+  // 5. Operacional (contratos iniciados/encerrados no mês, reclamações e estoque em falta)
+  assert.equal(rel.operacional.contratosIniciados.length, 1);
+  assert.equal(rel.operacional.contratosEncerrados.length, 1);
+  assert.equal(rel.operacional.reclamacoesNoMes, 2);
+  assert.equal(rel.operacional.reclamacoesResolvidasMes, 1);
+  assert.equal(rel.operacional.reclamacoesAbertas.length, 1);
+  assert.deepEqual(rel.operacional.itensEmFalta.map((i) => i.nome), ["Torneira"]);
+
+  // 6. Evolução dos últimos 6 meses
+  const evolucao = gerarEvolucaoUltimosMeses("2026-12", 6, dados);
+  assert.equal(evolucao.meses.length, 6);
+  assert.equal(evolucao.meses[0].referencia, "2026-07");
+  assert.equal(evolucao.meses[5].referencia, "2026-12");
+  assert.equal(evolucao.maiorValor, 3700);
+
+  // 7. Exportação CSV (BOM UTF-8 + separador ';' + resumo)
+  const csv = gerarCsvRelatorioMensal(rel);
+  assert.equal(csv.startsWith("\uFEFF"), true);
+  assert.match(csv, /Referência;Imóvel;Bairro;Inquilino/);
+  assert.match(csv, /12\/2026;BOA-202;Boa Vista;Maria Souza;01\/12\/2026;1500,00;Atrasado;—;2/);
+  assert.match(csv, /Receita Prevista \(R\$\);3700,00/);
 });
