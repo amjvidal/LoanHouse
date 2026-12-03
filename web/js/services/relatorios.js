@@ -7,6 +7,7 @@ import { listarReclamacoesCasa } from "./reclamacoes.js";
 import { listarEstoque } from "./estoque.js";
 import {
   FILTROS_EXTRATO,
+  calcularSegmentosBarraEvolucao,
   filtrarExtratoRelatorio,
   gerarCsvRelatorioMensal,
   gerarEvolucaoUltimosMeses,
@@ -15,6 +16,7 @@ import {
 
 export {
   FILTROS_EXTRATO,
+  calcularSegmentosBarraEvolucao,
   filtrarExtratoRelatorio,
   gerarCsvRelatorioMensal,
   gerarEvolucaoUltimosMeses,
