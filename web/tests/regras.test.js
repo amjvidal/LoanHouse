@@ -22,19 +22,26 @@ import { gerarCodigoCasa, codigoDisponivel } from "../js/utils/codigo-casa.js";
 import {
   calcularSituacao, vencimentoDaReferencia, diasDeAtraso,
   formatarDiaMes, listarPendenciasCasa, temPendencia,
-  ordenarCasasPorPrioridade, resumirSituacaoCasa,
+  ordenarCasasPorPrioridade, resumirPendenciasPainel, resumirSituacaoCasa,
 } from "../js/utils/situacao.js";
 import {
   destinoSeguroPosLogin, normalizarPerfilUsuario, traduzirErroAuth, validarCredenciaisLogin,
 } from "../js/utils/sessao.js";
 import { validarCasa } from "../js/utils/validacao-casa.js";
 import {
+  STATUS_SERASA,
+  URL_SERASA_VOCE_CONSULTA,
+  cpfValido,
   formatarCpf,
+  formatarRg,
   formatarTelefone,
+  interpretarStatusSerasa,
   mascararCpf,
   mascararRg,
   normalizarDadosFiador,
   normalizarDadosInquilino,
+  normalizarRegistroSerasa,
+  rgTemFormatoValido,
   validarFiador,
   validarInquilino,
 } from "../js/utils/validacao-inquilino.js";
@@ -94,6 +101,7 @@ import {
   LIMITE_BYTES,
 } from "../js/utils/validacao-arquivo.js";
 import { supabaseConfig } from "../js/config/supabase-config.js";
+import { googleSheetsConfig } from "../js/config/google-sheets-config.js";
 import {
   ROTULOS_TIPO_CONTA,
   TIPOS_CONTA,
@@ -118,6 +126,9 @@ import {
   gerarCsvRelatorioMensal,
   gerarEvolucaoUltimosMeses,
   gerarRelatorioMensal,
+  googleSheetsConfigurado,
+  montarPayloadGoogleSheets,
+  traduzirErroGoogleOAuth,
 } from "../js/utils/relatorios.js";
 
 test("gera o código da casa", () => {
@@ -264,50 +275,69 @@ test("validação completa dos campos da casa", () => {
 });
 
 test("validação e normalização de inquilino e cônjuge", () => {
-  assert.equal(formatarCpf("12345678901"), "123.456.789-01");
+  assert.equal(formatarCpf("12345678909"), "123.456.789-09");
+  assert.equal(formatarRg("8456321"), "8.456.321");
+  assert.equal(formatarRg("12345678"), "12.345.678");
+  assert.equal(formatarRg("123456789"), "12.345.678-9");
+  assert.equal(formatarRg("1234567890"), "12.345.678-90");
+  assert.equal(formatarRg("12345678909"), "123.456.789-09");
   assert.equal(formatarTelefone("81998765432"), "(81) 99876-5432");
   assert.equal(formatarTelefone("8137261234"), "(81) 3726-1234");
   assert.equal(mascararCpf("123.456.789-09"), "•••.•••.•••-09");
   assert.equal(mascararRg("8.456.321-PE"), "••.•••.321-PE");
 
+  // Validação real de CPF (dígitos verificadores) e quantidade de dígitos do RG (7 a 11)
+  assert.equal(cpfValido("123.456.789-09"), true);
+  assert.equal(cpfValido("529.982.247-25"), true);
+  assert.equal(cpfValido("123.456.789-01"), false);
+  assert.equal(cpfValido("111.111.111-11"), false);
+  assert.equal(rgTemFormatoValido("8.456.321"), true);
+  assert.equal(rgTemFormatoValido("12.345.678-9"), true);
+  assert.equal(rgTemFormatoValido("8.456.321-PE"), true);
+  assert.equal(rgTemFormatoValido("123456"), false);
+  assert.equal(rgTemFormatoValido("1111111"), false);
+  assert.equal(rgTemFormatoValido("123456789012"), false);
+
   // Solteiro: ignora dados residuais de cônjuge e define conjuge = null
   const solteiro = normalizarDadosInquilino({
     nomeCompleto: "  João Carlos da Silva ",
-    cpf: "12345678901",
+    cpf: "12345678909",
     telefone: "81998765432",
     estadoCivil: "solteiro",
     conjuge: { nomeCompleto: "Maria" },
   });
   assert.equal(solteiro.nomeCompleto, "João Carlos da Silva");
-  assert.equal(solteiro.cpf, "123.456.789-01");
+  assert.equal(solteiro.cpf, "123.456.789-09");
   assert.equal(solteiro.rg, "");
   assert.equal(solteiro.telefone, "(81) 99876-5432");
   assert.equal(solteiro.conjuge, null);
   assert.equal(solteiro.alugariaNovamente, true);
 
-  // Casado: exige nome do cônjuge e formata CPF/telefone do cônjuge quando informados
+  // Casado: exige nome do cônjuge e formata CPF/RG/telefone do cônjuge quando informados
   const casado = normalizarDadosInquilino({
     nomeCompleto: "João Carlos da Silva",
-    cpf: "123.456.789-01",
+    cpf: "123.456.789-09",
     rg: "8.123.456 SDS/PE",
     telefone: "(81) 99876-5432",
     estadoCivil: "casado",
     conjuge: {
       nomeCompleto: " Maria Aparecida da Silva ",
       cpf: "98765432100",
+      rg: "7654321",
       telefone: "81991112222",
     },
   });
+  assert.equal(casado.rg, "8.123.456 SDS/PE");
   assert.deepEqual(casado.conjuge, {
     nomeCompleto: "Maria Aparecida da Silva",
     cpf: "987.654.321-00",
-    rg: "",
+    rg: "7.654.321",
     telefone: "(81) 99111-2222",
   });
 
   // Erros de validação apontam o campo correspondente
   assert.throws(
-    () => validarInquilino({ nomeCompleto: "", cpf: "12345678901", telefone: "81998765432" }),
+    () => validarInquilino({ nomeCompleto: "", cpf: "12345678909", telefone: "81998765432" }),
     (e) => e.campo === "nomeCompleto"
   );
   assert.throws(
@@ -315,25 +345,84 @@ test("validação e normalização de inquilino e cônjuge", () => {
     (e) => e.campo === "cpf"
   );
   assert.throws(
-    () => validarInquilino({ nomeCompleto: "João", cpf: "12345678901", telefone: "98765432" }),
+    () => validarInquilino({ nomeCompleto: "João", cpf: "123.456.789-01", telefone: "81998765432" }),
+    (e) => e.campo === "cpf"
+  );
+  assert.throws(
+    () => validarInquilino({ nomeCompleto: "João", cpf: "12345678909", rg: "12345", telefone: "81998765432" }),
+    (e) => e.campo === "rg"
+  );
+  assert.throws(
+    () => validarInquilino({ nomeCompleto: "João", cpf: "12345678909", telefone: "98765432" }),
     (e) => e.campo === "telefone"
   );
   assert.throws(
     () => validarInquilino({
       nomeCompleto: "João",
-      cpf: "12345678901",
+      cpf: "12345678909",
       telefone: "81998765432",
       estadoCivil: "casado",
       conjuge: { nomeCompleto: "   " },
     }),
     (e) => e.campo === "conjuge.nomeCompleto"
   );
+  assert.throws(
+    () => validarInquilino({
+      nomeCompleto: "João",
+      cpf: "12345678909",
+      telefone: "81998765432",
+      estadoCivil: "casado",
+      conjuge: { nomeCompleto: "Maria", cpf: "12345678901" },
+    }),
+    (e) => e.campo === "conjuge.cpf"
+  );
+  assert.throws(
+    () => validarInquilino({
+      nomeCompleto: "João",
+      cpf: "12345678909",
+      telefone: "81998765432",
+      estadoCivil: "casado",
+      conjuge: { nomeCompleto: "Maria", rg: "1234" },
+    }),
+    (e) => e.campo === "conjuge.rg"
+  );
+
+  // Registro manual da consulta ao Serasa e compatibilidade com registros antigos
+  assert.match(URL_SERASA_VOCE_CONSULTA, /^https:\/\/www\.serasa\.com\.br\//);
+  assert.equal(interpretarStatusSerasa(""), STATUS_SERASA.NAO_CONSULTADO);
+  assert.equal(interpretarStatusSerasa("Sem restrições"), STATUS_SERASA.SEM_RESTRICOES);
+  assert.equal(interpretarStatusSerasa("Com restrições"), STATUS_SERASA.COM_RESTRICOES);
+
+  assert.deepEqual(normalizarRegistroSerasa({}, "10/12/2026"), {
+    serasaSituacao: STATUS_SERASA.NAO_CONSULTADO,
+    serasaStatus: "Não consultado",
+    serasaData: "",
+    serasaObservacao: "",
+  });
+  assert.deepEqual(
+    normalizarRegistroSerasa({ situacao: STATUS_SERASA.COM_RESTRICOES, observacao: "  1 pendência  " }, "10/12/2026"),
+    {
+      serasaSituacao: STATUS_SERASA.COM_RESTRICOES,
+      serasaStatus: "Com restrições",
+      serasaData: "10/12/2026",
+      serasaObservacao: "1 pendência",
+    }
+  );
+  assert.deepEqual(
+    normalizarRegistroSerasa({ serasaStatus: "Sem restrições", serasaData: "01/12/2026" }, "10/12/2026"),
+    {
+      serasaSituacao: STATUS_SERASA.SEM_RESTRICOES,
+      serasaStatus: "Sem restrições",
+      serasaData: "01/12/2026",
+      serasaObservacao: "",
+    }
+  );
 });
 
 test("validação e normalização de fiadores", () => {
   const fiador = normalizarDadosFiador({
     nomeCompleto: "  Carlos Eduardo Mendes ",
-    cpf: "32165498701",
+    cpf: "52998224725",
     rg: " 5.432.100 SDS/PE ",
     telefone: "81988887777",
     endereco: " Rua São José, 45, Centro - Belo Jardim/PE ",
@@ -341,26 +430,30 @@ test("validação e normalização de fiadores", () => {
 
   assert.deepEqual(fiador, {
     nomeCompleto: "Carlos Eduardo Mendes",
-    cpf: "321.654.987-01",
+    cpf: "529.982.247-25",
     rg: "5.432.100 SDS/PE",
     telefone: "(81) 98888-7777",
     endereco: "Rua São José, 45, Centro - Belo Jardim/PE",
   });
 
   assert.throws(
-    () => validarFiador({ nomeCompleto: "", cpf: "32165498701", telefone: "81988887777", endereco: "Rua A, 10" }),
+    () => validarFiador({ nomeCompleto: "", cpf: "52998224725", telefone: "81988887777", endereco: "Rua A, 10" }),
     (e) => e.campo === "nomeCompleto"
   );
   assert.throws(
-    () => validarFiador({ nomeCompleto: "Carlos", cpf: "123", telefone: "81988887777", endereco: "Rua A, 10" }),
+    () => validarFiador({ nomeCompleto: "Carlos", cpf: "12345678901", telefone: "81988887777", endereco: "Rua A, 10" }),
     (e) => e.campo === "cpf"
   );
   assert.throws(
-    () => validarFiador({ nomeCompleto: "Carlos", cpf: "32165498701", telefone: "12345", endereco: "Rua A, 10" }),
+    () => validarFiador({ nomeCompleto: "Carlos", cpf: "52998224725", rg: "12345", telefone: "81988887777", endereco: "Rua A, 10" }),
+    (e) => e.campo === "rg"
+  );
+  assert.throws(
+    () => validarFiador({ nomeCompleto: "Carlos", cpf: "52998224725", telefone: "12345", endereco: "Rua A, 10" }),
     (e) => e.campo === "telefone"
   );
   assert.throws(
-    () => validarFiador({ nomeCompleto: "Carlos", cpf: "32165498701", telefone: "81988887777", endereco: "   " }),
+    () => validarFiador({ nomeCompleto: "Carlos", cpf: "52998224725", telefone: "81988887777", endereco: "   " }),
     (e) => e.campo === "endereco"
   );
 });
@@ -1649,7 +1742,10 @@ test("relatórios mensais: KPIs financeiros, ocupação, evolução 6 meses, con
   const evolucao = gerarEvolucaoUltimosMeses("2026-12", 6, dados);
   assert.equal(evolucao.meses.length, 6);
   assert.equal(evolucao.meses[0].referencia, "2026-07");
+  assert.equal(evolucao.meses[0].nomeMes, "Julho");
+  assert.equal(evolucao.meses[4].nomeMes, "Novembro");
   assert.equal(evolucao.meses[5].referencia, "2026-12");
+  assert.equal(evolucao.meses[5].nomeMes, "Dezembro");
   assert.equal(evolucao.maiorValor, 3700);
 
   // 7. Exportação CSV (BOM UTF-8 + separador ';' + resumo)
@@ -1668,4 +1764,57 @@ test("relatórios mensais: KPIs financeiros, ocupação, evolução 6 meses, con
   assert.equal(segDez.recebido.y + segDez.recebido.altura, 150);
   assert.equal(segDez.pendente.y + segDez.pendente.altura, segDez.recebido.y);
   assert.equal(segDez.atrasado.y + segDez.atrasado.altura, segDez.pendente.y);
+
+  // 9. Exportação direta para Google Planilhas (validação OAuth + estrutura 3 abas)
+  assert.equal(googleSheetsConfigurado(googleSheetsConfig), true);
+  assert.equal(googleSheetsConfigurado({ clientId: "" }), false);
+  assert.equal(googleSheetsConfigurado({ clientId: "SEU_CLIENT_ID.apps.googleusercontent.com" }), false);
+  assert.equal(
+    googleSheetsConfigurado({ clientId: "1234567890-abcdefg.apps.googleusercontent.com" }),
+    true
+  );
+  assert.match(traduzirErroGoogleOAuth("popup_closed"), /fechada/i);
+  assert.match(traduzirErroGoogleOAuth("access_denied"), /negada/i);
+
+  const payloadSheets = montarPayloadGoogleSheets(rel);
+  assert.equal(payloadSheets.properties.title, "LoanHouse — Relatório Dezembro/2026");
+  assert.equal(payloadSheets.properties.locale, "pt_BR");
+  assert.equal(payloadSheets.properties.timeZone, "America/Recife");
+  assert.deepEqual(
+    payloadSheets.sheets.map((s) => s.properties.title),
+    ["Resumo", "Extrato de Aluguéis", "Contas e IPTU"]
+  );
+  const linhasExtratoSheets = payloadSheets.sheets[1].data[0].rowData;
+  assert.equal(linhasExtratoSheets.length, 5); // cabeçalho + 4 imóveis
+  assert.equal(linhasExtratoSheets[1].values[1].userEnteredValue.stringValue, "BOA-202");
+  assert.equal(linhasExtratoSheets[1].values[5].userEnteredValue.numberValue, 1500);
+  assert.equal(linhasExtratoSheets[1].values[6].userEnteredValue.stringValue, "Atrasado");
+});
+
+test("resumirPendenciasPainel consolida totais de atrasos e contas/IPTU sem duplicar imóveis", () => {
+  const casas = [
+    { codigo: "COH-88", situacao: "atrasada", quantidadeAtrasos: 1, valorAtrasado: 600 },
+    { codigo: "EDS-560", situacao: "atrasada", quantidadeAtrasos: 2, valorAtrasado: 1700, iptuPendente: true },
+    { codigo: "SAO-305", situacao: "atrasada", quantidadeAtrasos: 1, valorAtrasado: 650 },
+    { codigo: "BOA-1040", situacao: "alugada", iptuPendente: true },
+    { codigo: "CEN-48A", situacao: "alugada", luzPendente: true },
+    { codigo: "COH-140", situacao: "alugada", aguaPendente: true },
+    { codigo: "EM-DIA-1", situacao: "alugada" },
+  ];
+
+  const resumo = resumirPendenciasPainel(casas);
+  assert.equal(resumo.totalImoveis, 6);
+  assert.equal(resumo.atrasadasAluguel.length, 3);
+  assert.equal(resumo.totalAlugueisAtrasados, 4);
+  assert.equal(resumo.valorTotalAtrasado, 2950);
+  assert.equal(resumo.comOutrasPendencias.length, 4);
+  assert.deepEqual(resumo.contagemTipos, { aluguel: 3, iptu: 2, agua: 1, luz: 1 });
+  assert.deepEqual(
+    resumo.comOutrasPendencias.find((item) => item.casa.codigo === "EDS-560").pendencias.map((p) => p.tipo),
+    ["iptu"]
+  );
+
+  const vazio = resumirPendenciasPainel([{ codigo: "OK-1", situacao: "alugada" }]);
+  assert.equal(vazio.totalImoveis, 0);
+  assert.equal(vazio.valorTotalAtrasado, 0);
 });

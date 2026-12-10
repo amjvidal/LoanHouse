@@ -84,18 +84,48 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <polyline points="9 12 11 14 15 10"/>
           </svg>
-          <span data-rotulo-serasa>Consultar Situação no Serasa</span>
+          <span data-rotulo-serasa>Consultar CPF no Serasa</span>
         </button>
+
+        <p class="serasa-aviso-copia" data-serasa-aviso role="status" aria-live="polite" hidden></p>
+
         <div class="serasa-status" data-serasa-info>
-          <span class="badge-situacao badge-situacao--alugada">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/>
-              <polyline points="8.5 12.5 11 15 15.5 9.5"/>
-            </svg>
-            <span data-serasa-status>Sem restrições</span>
+          <span class="badge-pagamento badge-pagamento--neutro" data-serasa-badge>
+            <span data-serasa-status>Não consultado</span>
           </span>
-          <span class="serasa-status__data" data-serasa-data>20/11/2026</span>
+          <span class="serasa-status__data" data-serasa-data></span>
+          <button id="botao-registrar-serasa" class="serasa-status__acao" type="button">Registrar resultado</button>
         </div>
+
+        <p class="serasa-status__obs" data-serasa-obs hidden></p>
+
+        <form id="form-serasa" class="painel-serasa" hidden>
+          <p class="painel-serasa__titulo">Registrar resultado da consulta ao Serasa</p>
+          <div class="grupo-opcoes" role="group" aria-label="Situação no Serasa" data-opcoes-serasa>
+            <button type="button" class="opcao-status opcao-status--pago" data-opcao-serasa="sem_restricoes">
+              Sem restrições
+            </button>
+            <button type="button" class="opcao-status opcao-status--pendente" data-opcao-serasa="com_restricoes">
+              Com restrições
+            </button>
+            <button type="button" class="opcao-status" data-opcao-serasa="nao_consultado">
+              Não consultado
+            </button>
+          </div>
+
+          <div class="campo">
+            <label for="serasaObservacao">Observação (opcional)</label>
+            <input id="serasaObservacao" name="serasaObservacao" type="text" maxlength="240" placeholder="Ex.: Relatório limpo — PDF anexado em Documentos">
+          </div>
+
+          <p class="bloco-acao-ficha__legenda">Dica: você pode anexar o PDF do relatório na seção <strong>Fotos e Documentos</strong> abaixo.</p>
+          <p class="mensagem-erro" data-erro-serasa role="alert" hidden></p>
+
+          <div class="painel-serasa__acoes">
+            <button type="button" class="botao botao--secundario botao--modal" id="botao-cancelar-serasa">Cancelar</button>
+            <button type="submit" class="botao botao--primario botao--modal" id="botao-salvar-serasa">Salvar resultado</button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -116,7 +146,7 @@
               <div class="campo">
                 <label for="rg">RG</label>
                 <div class="campo-com-icone">
-                  <input id="rg" name="rg" type="text" placeholder="Ex.: 8.456.321-PE">
+                  <input id="rg" name="rg" type="text" inputmode="numeric" maxlength="14" placeholder="Ex.: 8.456.321">
                   <button type="button" class="campo-com-icone__botao" data-toggle-mascara="rg" aria-label="Mostrar ou ocultar RG">
                     <svg data-icone-oculto viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
@@ -130,6 +160,7 @@
                     </svg>
                   </button>
                 </div>
+                <span class="campo__alerta" data-alerta-campo="rg" role="alert" hidden></span>
               </div>
 
               <div class="campo">
@@ -149,6 +180,7 @@
                     </svg>
                   </button>
                 </div>
+                <span class="campo__alerta" data-alerta-campo="cpf" role="alert" hidden></span>
               </div>
             </div>
 
@@ -191,10 +223,12 @@
                 <div class="campo">
                   <label for="conjugeCpf">CPF do Cônjuge (opcional)</label>
                   <input id="conjugeCpf" name="conjugeCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+                  <span class="campo__alerta" data-alerta-campo="conjugeCpf" role="alert" hidden></span>
                 </div>
                 <div class="campo">
                   <label for="conjugeRg">RG do Cônjuge (opcional)</label>
-                  <input id="conjugeRg" name="conjugeRg" type="text" placeholder="Ex.: 7.654.321-PE">
+                  <input id="conjugeRg" name="conjugeRg" type="text" inputmode="numeric" maxlength="14" placeholder="Ex.: 7.654.321">
+                  <span class="campo__alerta" data-alerta-campo="conjugeRg" role="alert" hidden></span>
                 </div>
               </div>
             </div>

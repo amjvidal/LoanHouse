@@ -1,6 +1,4 @@
 // Página: ficha de detalhe e formulário de inquilino (#51, #53)
-import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { db } from "../services/firebase.js";
 import { exigirLogin } from "../services/auth.js";
 import { montarMenu } from "../components/menu.js";
 import {
@@ -8,11 +6,22 @@ import {
   buscarInquilino,
   criarInquilino,
   ESTADO_CIVIL,
+  RG_MAX_DIGITOS,
+  RG_MIN_DIGITOS,
+  ROTULO_STATUS_SERASA,
+  STATUS_SERASA,
+  URL_SERASA_VOCE_CONSULTA,
+  apenasDigitos,
+  cpfValido,
   excluirInquilino,
   formatarCpf,
+  formatarRg,
   formatarTelefone,
   mascararCpf,
   mascararRg,
+  normalizarRegistroSerasa,
+  registrarConsultaSerasa,
+  rgTemFormatoValido,
   validarInquilino,
 } from "../services/inquilinos.js";
 import { listarCasas } from "../services/casas.js";
@@ -49,9 +58,16 @@ const elBadgeTopo = document.querySelector("[data-badge-topo]");
 const elAtalhosFicha = document.querySelector("[data-atalhos-ficha]");
 const btnWhatsapp = document.querySelector("#botao-whatsapp");
 const btnSerasa = document.querySelector("#botao-serasa");
-const elRotuloSerasa = document.querySelector("[data-rotulo-serasa]");
-const elSerasaStatus = document.querySelector("[data-serasa-status]");
+const btnRegistrarSerasa = document.querySelector("#botao-registrar-serasa");
+const formSerasa = document.querySelector("#form-serasa");
+const btnCancelarSerasa = document.querySelector("#botao-cancelar-serasa");
+const btnSalvarSerasa = document.querySelector("#botao-salvar-serasa");
+const inputSerasaObs = document.querySelector("#serasaObservacao");
+const elSerasaAviso = document.querySelector("[data-serasa-aviso]");
+const elSerasaBadge = document.querySelector("[data-serasa-badge]");
 const elSerasaData = document.querySelector("[data-serasa-data]");
+const elSerasaObs = document.querySelector("[data-serasa-obs]");
+const elErroSerasa = document.querySelector("[data-erro-serasa]");
 const elSecaoConjuge = document.querySelector("[data-secao-conjuge]");
 
 const MAPA_CAMPO_FORM = {
@@ -76,6 +92,7 @@ const estadoMascara = {
 let dadosInquilinoAtual = null;
 let casaVinculada = null;
 let contratoAtivo = null;
+let situacaoSerasaSelecionada = STATUS_SERASA.NAO_CONSULTADO;
 
 function badgeSituacaoHTML(grupo) {
   if (grupo === "pendencia") {
@@ -210,17 +227,76 @@ function atualizarCabecalhoInquilino() {
   montarLinkWhatsapp();
 }
 
+function definirAlertaCampo(nomeInput, mensagem = "") {
+  const el = form[nomeInput];
+  const elAlerta = form.querySelector(`[data-alerta-campo="${nomeInput}"]`);
+  if (mensagem) {
+    el?.classList.add("input--obrigatorio");
+    el?.setAttribute("aria-invalid", "true");
+    if (elAlerta) {
+      elAlerta.textContent = mensagem;
+      elAlerta.hidden = false;
+    }
+  } else {
+    el?.classList.remove("input--obrigatorio");
+    el?.removeAttribute("aria-invalid");
+    if (elAlerta) {
+      elAlerta.textContent = "";
+      elAlerta.hidden = true;
+    }
+  }
+}
+
+function validarCpfAoVivo(nomeInput, obrigatorio = false, aoSair = false) {
+  const valor = form[nomeInput]?.value || "";
+  if (valor.includes("•")) return;
+  const digitos = apenasDigitos(valor);
+  if (!digitos) {
+    definirAlertaCampo(nomeInput, "");
+    return;
+  }
+  if (digitos.length === 11 && !cpfValido(digitos)) {
+    definirAlertaCampo(nomeInput, "CPF inválido. Verifique os números digitados.");
+    return;
+  }
+  if (aoSair && (digitos.length < 11 || !cpfValido(digitos))) {
+    definirAlertaCampo(
+      nomeInput,
+      obrigatorio ? "Informe um CPF válido com 11 números." : "CPF inválido. Verifique os números digitados."
+    );
+    return;
+  }
+  definirAlertaCampo(nomeInput, "");
+}
+
+function validarRgAoVivo(nomeInput, aoSair = false) {
+  const valor = form[nomeInput]?.value || "";
+  if (valor.includes("•")) return;
+  const digitos = apenasDigitos(valor);
+  if (!digitos) {
+    definirAlertaCampo(nomeInput, "");
+    return;
+  }
+  if (aoSair && !rgTemFormatoValido(digitos)) {
+    definirAlertaCampo(
+      nomeInput,
+      `Informe um RG válido (entre ${RG_MIN_DIGITOS} e ${RG_MAX_DIGITOS} números).`
+    );
+    return;
+  }
+  if (rgTemFormatoValido(digitos)) {
+    definirAlertaCampo(nomeInput, "");
+  }
+}
+
 function limparTodosErrosVisuais() {
   Object.values(MAPA_CAMPO_FORM).forEach((nomeInput) => {
-    const el = form[nomeInput];
-    if (!el) return;
-    el.classList.remove("input--obrigatorio");
-    el.removeAttribute("aria-invalid");
+    definirAlertaCampo(nomeInput, "");
   });
   feedback.hidden = true;
 }
 
-function destacarCampoComErro(chaveCampo) {
+function destacarCampoComErro(chaveCampo, mensagem = "") {
   const nomeInput = MAPA_CAMPO_FORM[chaveCampo] || chaveCampo;
   const el = nomeInput ? form[nomeInput] : null;
   if (!el) return;
@@ -236,6 +312,7 @@ function destacarCampoComErro(chaveCampo) {
     estadoMascara.rgOculto = false;
     aplicarMascaraCampo("rg");
   }
+  definirAlertaCampo(nomeInput, mensagem);
   el.classList.add("input--obrigatorio");
   el.setAttribute("aria-invalid", "true");
   el.focus();
@@ -263,8 +340,14 @@ form.rg.addEventListener("focus", () => {
 });
 
 form.rg.addEventListener("input", () => {
+  form.rg.value = formatarRg(form.rg.value);
   estadoMascara.rgReal = form.rg.value;
   alternarModoBotoesTopo(true);
+  validarRgAoVivo("rg", false);
+});
+
+form.rg.addEventListener("blur", () => {
+  validarRgAoVivo("rg", true);
 });
 
 form.cpf.addEventListener("focus", () => {
@@ -278,6 +361,11 @@ form.cpf.addEventListener("input", () => {
   form.cpf.value = formatarCpf(form.cpf.value);
   estadoMascara.cpfReal = form.cpf.value;
   alternarModoBotoesTopo(true);
+  validarCpfAoVivo("cpf", true, false);
+});
+
+form.cpf.addEventListener("blur", () => {
+  validarCpfAoVivo("cpf", true, true);
 });
 
 form.telefone.addEventListener("input", () => {
@@ -286,9 +374,28 @@ form.telefone.addEventListener("input", () => {
   montarLinkWhatsapp();
 });
 
+form.conjugeNome.addEventListener("input", () => {
+  alternarModoBotoesTopo(true);
+});
+
 form.conjugeCpf.addEventListener("input", () => {
   form.conjugeCpf.value = formatarCpf(form.conjugeCpf.value);
   alternarModoBotoesTopo(true);
+  validarCpfAoVivo("conjugeCpf", false, false);
+});
+
+form.conjugeCpf.addEventListener("blur", () => {
+  validarCpfAoVivo("conjugeCpf", false, true);
+});
+
+form.conjugeRg.addEventListener("input", () => {
+  form.conjugeRg.value = formatarRg(form.conjugeRg.value);
+  alternarModoBotoesTopo(true);
+  validarRgAoVivo("conjugeRg", false);
+});
+
+form.conjugeRg.addEventListener("blur", () => {
+  validarRgAoVivo("conjugeRg", true);
 });
 
 form.conjugeTelefone.addEventListener("input", () => {
@@ -308,8 +415,9 @@ form.estadoCivil.addEventListener("change", () => {
 
 Object.values(MAPA_CAMPO_FORM).forEach((nomeInput) => {
   form[nomeInput]?.addEventListener("input", () => {
-    form[nomeInput].classList.remove("input--obrigatorio");
-    form[nomeInput].removeAttribute("aria-invalid");
+    if (nomeInput !== "cpf" && nomeInput !== "conjugeCpf" && nomeInput !== "rg" && nomeInput !== "conjugeRg") {
+      definirAlertaCampo(nomeInput, "");
+    }
     feedback.hidden = true;
   });
 });
@@ -336,25 +444,146 @@ btnCancelar?.addEventListener("click", (evento) => {
   }
 });
 
+function renderizarStatusSerasa(inq) {
+  const reg = normalizarRegistroSerasa(inq || {});
+  const situacao = reg.serasaSituacao;
+
+  if (elSerasaBadge) {
+    if (situacao === STATUS_SERASA.SEM_RESTRICOES) {
+      elSerasaBadge.className = "badge-situacao badge-situacao--alugada";
+      elSerasaBadge.innerHTML = `
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <polyline points="8.5 12.5 11 15 15.5 9.5"/>
+        </svg>
+        <span data-serasa-status>${ROTULO_STATUS_SERASA[situacao]}</span>`;
+    } else if (situacao === STATUS_SERASA.COM_RESTRICOES) {
+      elSerasaBadge.className = "badge-situacao badge-situacao--atrasada";
+      elSerasaBadge.innerHTML = `
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="12" y1="8" x2="12" y2="12.5"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span data-serasa-status>${ROTULO_STATUS_SERASA[situacao]}</span>`;
+    } else {
+      elSerasaBadge.className = "badge-pagamento badge-pagamento--neutro";
+      elSerasaBadge.innerHTML = `
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span data-serasa-status>${ROTULO_STATUS_SERASA[STATUS_SERASA.NAO_CONSULTADO]}</span>`;
+    }
+  }
+
+  if (elSerasaData) {
+    elSerasaData.textContent = reg.serasaData ? `Consultado em ${reg.serasaData}` : "";
+  }
+
+  if (elSerasaObs) {
+    elSerasaObs.textContent = reg.serasaObservacao || "";
+    elSerasaObs.hidden = !reg.serasaObservacao;
+  }
+
+  if (btnRegistrarSerasa) {
+    btnRegistrarSerasa.textContent = situacao === STATUS_SERASA.NAO_CONSULTADO
+      ? "Registrar resultado"
+      : "Atualizar";
+  }
+}
+
+function selecionarOpcaoSerasa(valor) {
+  situacaoSerasaSelecionada = valor;
+  formSerasa?.querySelectorAll("[data-opcao-serasa]").forEach((btn) => {
+    const ativo = btn.dataset.opcaoSerasa === valor;
+    btn.classList.toggle("opcao-status--ativa", ativo);
+    btn.setAttribute("aria-pressed", String(ativo));
+  });
+}
+
+function abrirPainelSerasa(situacaoPreferida = null) {
+  if (!formSerasa) return;
+  const reg = normalizarRegistroSerasa(dadosInquilinoAtual || {});
+  const inicial = situacaoPreferida || (
+    reg.serasaSituacao === STATUS_SERASA.NAO_CONSULTADO
+      ? STATUS_SERASA.SEM_RESTRICOES
+      : reg.serasaSituacao
+  );
+  selecionarOpcaoSerasa(inicial);
+  if (inputSerasaObs) inputSerasaObs.value = reg.serasaObservacao || "";
+  if (elErroSerasa) elErroSerasa.hidden = true;
+  formSerasa.hidden = false;
+}
+
+formSerasa?.querySelectorAll("[data-opcao-serasa]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selecionarOpcaoSerasa(btn.dataset.opcaoSerasa);
+  });
+});
+
+btnRegistrarSerasa?.addEventListener("click", () => {
+  if (!formSerasa) return;
+  if (!formSerasa.hidden) {
+    formSerasa.hidden = true;
+    return;
+  }
+  abrirPainelSerasa();
+});
+
+btnCancelarSerasa?.addEventListener("click", () => {
+  if (formSerasa) formSerasa.hidden = true;
+  if (elErroSerasa) elErroSerasa.hidden = true;
+});
+
 btnSerasa?.addEventListener("click", async () => {
-  btnSerasa.disabled = true;
-  if (elRotuloSerasa) elRotuloSerasa.textContent = "Consultando Serasa...";
+  const cpfParaCopiar = estadoMascara.cpfReal || dadosInquilinoAtual?.cpf || "";
+  let copiou = false;
+
+  if (cpfParaCopiar && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(cpfParaCopiar);
+      copiou = true;
+    } catch {
+      copiou = false;
+    }
+  }
+
+  window.open(URL_SERASA_VOCE_CONSULTA, "_blank", "noopener,noreferrer");
+
+  if (elSerasaAviso) {
+    elSerasaAviso.textContent = copiou
+      ? `CPF ${cpfParaCopiar} copiado! Cole no site oficial da Serasa e depois registre o resultado abaixo.`
+      : "Site oficial da Serasa aberto em nova aba. Após consultar, registre o resultado abaixo.";
+    elSerasaAviso.hidden = false;
+  }
+
+  abrirPainelSerasa();
+});
+
+formSerasa?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  if (!modoExistente || !inquilinoId) return;
+  if (elErroSerasa) elErroSerasa.hidden = true;
+  if (btnSalvarSerasa) btnSalvarSerasa.disabled = true;
 
   try {
-    const hoje = new Date().toLocaleDateString("pt-BR");
-    if (elSerasaStatus) elSerasaStatus.textContent = "Sem restrições";
-    if (elSerasaData) elSerasaData.textContent = hoje;
-
-    if (modoExistente && inquilinoId) {
-      await updateDoc(doc(db, "inquilinos", inquilinoId), {
-        serasaStatus: "Sem restrições",
-        serasaData: hoje,
-        atualizadoEm: serverTimestamp(),
-      });
+    const salvo = await registrarConsultaSerasa(inquilinoId, {
+      situacao: situacaoSerasaSelecionada,
+      observacao: inputSerasaObs?.value || "",
+    });
+    dadosInquilinoAtual = { ...(dadosInquilinoAtual || {}), ...salvo };
+    renderizarStatusSerasa(dadosInquilinoAtual);
+    formSerasa.hidden = true;
+    if (elSerasaAviso) elSerasaAviso.hidden = true;
+  } catch (erro) {
+    if (elErroSerasa) {
+      elErroSerasa.textContent = erro?.message || "Não foi possível salvar o resultado da consulta.";
+      elErroSerasa.hidden = false;
     }
   } finally {
-    btnSerasa.disabled = false;
-    if (elRotuloSerasa) elRotuloSerasa.textContent = "Consultar Situação no Serasa";
+    if (btnSalvarSerasa) btnSalvarSerasa.disabled = false;
   }
 });
 
@@ -425,7 +654,7 @@ form.addEventListener("submit", async (evento) => {
       location.replace(`inquilino.html?id=${encodeURIComponent(novoId)}`);
     }
   } catch (erro) {
-    destacarCampoComErro(erro?.campo);
+    destacarCampoComErro(erro?.campo, erro?.message || "");
     feedback.textContent = erro?.message || "Não foi possível salvar os dados do inquilino.";
     feedback.hidden = false;
     feedback.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
@@ -448,8 +677,7 @@ function preencherFormularioComInquilino(inq) {
   form.conjugeRg.value = conjuge.rg || "";
   form.conjugeTelefone.value = conjuge.telefone || "";
 
-  if (elSerasaStatus) elSerasaStatus.textContent = inq.serasaStatus || "Sem restrições";
-  if (elSerasaData) elSerasaData.textContent = inq.serasaData || "20/11/2026";
+  renderizarStatusSerasa(inq);
 
   sincronizarSecaoConjuge();
   aplicarMascaraCampo("rg");

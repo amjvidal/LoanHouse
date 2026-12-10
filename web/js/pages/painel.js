@@ -5,11 +5,32 @@ import { sincronizarSituacaoCasas } from "../services/pagamentos.js";
 import { linkWhatsApp, mensagemCobranca } from "../services/whatsapp.js";
 import {
   formatarDiaMes,
-  listarPendenciasCasa,
   ordenarCasasPorPrioridade,
+  resumirPendenciasPainel,
   temPendencia,
 } from "../utils/situacao.js";
 import { formatarMoeda, preencherCabecalhoUsuario, renderizarCardCasa } from "../components/cartao-casa.js";
+
+function _escaparHtml(texto) {
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function _plural(qtd, singular, plural) {
+  return `${qtd} ${qtd === 1 ? singular : plural}`;
+}
+
+function _htmlIconeResumo() {
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <line x1="9" y1="12" x2="15" y2="12"/>
+            <line x1="9" y1="16" x2="13" y2="16"/>
+          </svg>`;
+}
 
 function _htmlIconeAlerta() {
   return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -25,12 +46,92 @@ function _htmlIconeWhats() {
         </svg>`;
 }
 
+function _detalheTotalImoveis(resumo) {
+  const qtdAluguel = resumo.atrasadasAluguel.length;
+  const qtdOutras = resumo.comOutrasPendencias.length;
+  if (qtdAluguel > 0 && qtdOutras > 0) {
+    return `${qtdAluguel} com aluguel • ${qtdOutras} com contas/IPTU`;
+  }
+  if (qtdAluguel > 0) return "Somente aluguel em atraso";
+  return "Somente água, luz ou IPTU";
+}
+
+function _detalheContasIptu(contagemTipos) {
+  const partes = [];
+  if (contagemTipos.iptu > 0) partes.push(`${contagemTipos.iptu} IPTU`);
+  if (contagemTipos.luz > 0) partes.push(`${contagemTipos.luz} luz`);
+  if (contagemTipos.agua > 0) partes.push(`${contagemTipos.agua} água`);
+  return partes.length ? partes.join(" • ") : "Contas e IPTU em dia";
+}
+
+function _htmlResumoGeralPendencias(resumo) {
+  const qtdAluguel = resumo.atrasadasAluguel.length;
+  const qtdOutras = resumo.comOutrasPendencias.length;
+
+  const detalheAluguel = qtdAluguel > 0
+    ? `${_plural(resumo.totalAlugueisAtrasados, "aluguel", "aluguéis")} em ${_plural(qtdAluguel, "imóvel", "imóveis")}`
+    : "Nenhum aluguel em atraso";
+
+  const htmlChipsOutras = qtdOutras > 0
+    ? `
+      <div class="resumo-pendencias__contas">
+        <p class="resumo-pendencias__contas-rotulo">Imóveis com água, luz ou IPTU pendentes:</p>
+        <div class="resumo-pendencias__chips">
+          ${resumo.comOutrasPendencias.map(({ casa, pendencias }) => {
+            const rotulos = pendencias.map((p) => p.rotulo).join(", ");
+            const codigo = _escaparHtml(casa.codigo);
+            return `
+              <a class="pendencia-chip" href="casa.html?id=${encodeURIComponent(casa.codigo)}">
+                <span class="pendencia-chip__codigo">${codigo}</span>
+                <span class="pendencia-chip__tipo">${_escaparHtml(rotulos)}</span>
+              </a>`;
+          }).join("")}
+        </div>
+      </div>`
+    : "";
+
+  return `
+    <article class="resumo-pendencias" aria-label="Resumo geral de pendências">
+      <div class="resumo-pendencias__topo">
+        <div class="resumo-pendencias__titulo-grupo">
+          <span class="resumo-pendencias__icone">${_htmlIconeResumo()}</span>
+          <div>
+            <h2 class="resumo-pendencias__titulo">Resumo geral de pendências</h2>
+            <p class="resumo-pendencias__subtitulo">Total consolidado de imóveis que precisam de atenção</p>
+          </div>
+        </div>
+        <span class="resumo-pendencias__total-badge">${_plural(resumo.totalImoveis, "imóvel no total", "imóveis no total")}</span>
+      </div>
+
+      <div class="resumo-pendencias__metricas">
+        <div class="resumo-pendencias__item resumo-pendencias__item--total">
+          <span class="resumo-pendencias__rotulo">Total de pendências</span>
+          <strong class="resumo-pendencias__valor">${_plural(resumo.totalImoveis, "imóvel", "imóveis")}</strong>
+          <span class="resumo-pendencias__detalhe">${_detalheTotalImoveis(resumo)}</span>
+        </div>
+
+        <div class="resumo-pendencias__item ${qtdAluguel > 0 ? "resumo-pendencias__item--aluguel" : ""}">
+          <span class="resumo-pendencias__rotulo">Aluguéis em atraso</span>
+          <strong class="resumo-pendencias__valor">${formatarMoeda(resumo.valorTotalAtrasado)}</strong>
+          <span class="resumo-pendencias__detalhe">${detalheAluguel}</span>
+        </div>
+
+        <div class="resumo-pendencias__item ${qtdOutras > 0 ? "resumo-pendencias__item--contas" : ""}">
+          <span class="resumo-pendencias__rotulo">Água, luz e IPTU</span>
+          <strong class="resumo-pendencias__valor">${qtdOutras > 0 ? _plural(qtdOutras, "imóvel", "imóveis") : "Nenhum"}</strong>
+          <span class="resumo-pendencias__detalhe">${_detalheContasIptu(resumo.contagemTipos)}</span>
+        </div>
+      </div>
+      ${htmlChipsOutras}
+    </article>`;
+}
+
 function _htmlAlertaCasa(c) {
   const dias = Number(c.diasAtraso || 0);
   const diaMes = formatarDiaMes(c.vencimentoAtrasado);
   const qtd = Number(c.quantidadeAtrasos || 1);
   const titulo = `${qtd} ${qtd === 1 ? "aluguel em atraso" : "aluguéis em atraso"} • ${formatarMoeda(Number(c.valorAtrasado || 0))}`;
-  const subtitulo = `${c.codigo} • venceu em ${diaMes} • ${dias} ${dias === 1 ? "dia em atraso" : "dias em atraso"}`;
+  const subtitulo = `${_escaparHtml(c.codigo)} • venceu em ${_escaparHtml(diaMes)} • ${dias} ${dias === 1 ? "dia em atraso" : "dias em atraso"}`;
   const localCasa = c.bairro || c.codigo;
   const msg = mensagemCobranca(c.inquilinoNome || "Inquilino", localCasa, diaMes);
   const href = linkWhatsApp(c.inquilinoTelefone || "", msg);
@@ -51,30 +152,12 @@ function _htmlAlertaCasa(c) {
     </div>`;
 }
 
-function _htmlAlertaOutrasPendencias(casas) {
-  const codigos = casas.map((c) => {
-    const tipos = listarPendenciasCasa(c).map((p) => p.rotulo).join(", ");
-    return `${c.codigo} (${tipos})`;
-  }).join(" • ");
-  const qtdTexto = casas.length === 1 ? "1 imóvel com pendência" : `${casas.length} imóveis com pendências`;
-
-  return `
-    <div class="alerta-atraso">
-      <div class="alerta-atraso__info">
-        <span class="alerta-atraso__icone" aria-hidden="true">${_htmlIconeAlerta()}</span>
-        <div>
-          <p class="alerta-atraso__titulo">${qtdTexto}</p>
-          <p class="alerta-atraso__subtitulo">${codigos}</p>
-        </div>
-      </div>
-    </div>`;
-}
-
 function renderizarAlertaPendencias(comPendencia) {
   const secaoAlertas = document.querySelector("[data-alertas]");
   if (!secaoAlertas) return;
 
-  if (!comPendencia.length) {
+  const resumo = resumirPendenciasPainel(comPendencia);
+  if (!resumo.totalImoveis) {
     secaoAlertas.innerHTML = "";
     secaoAlertas.hidden = true;
     return;
@@ -82,17 +165,21 @@ function renderizarAlertaPendencias(comPendencia) {
 
   secaoAlertas.hidden = false;
 
-  const atrasadasAluguel = comPendencia.filter((c) =>
-    listarPendenciasCasa(c).some((p) => p.tipo === "aluguel")
-  );
-  const outrasPendencias = comPendencia.filter((c) =>
-    !listarPendenciasCasa(c).some((p) => p.tipo === "aluguel")
-  );
+  const htmlResumo = _htmlResumoGeralPendencias(resumo);
+  const htmlAlertasCasas = resumo.atrasadasAluguel.length
+    ? `
+      <div class="alertas-individuais">
+        <div class="alertas-individuais__cabecalho">
+          <h3 class="alertas-individuais__titulo">Aluguéis em atraso por imóvel</h3>
+          <span class="alertas-individuais__contador">${_plural(resumo.atrasadasAluguel.length, "imóvel", "imóveis")}</span>
+        </div>
+        <div class="alertas-individuais__lista">
+          ${resumo.atrasadasAluguel.map(_htmlAlertaCasa).join("")}
+        </div>
+      </div>`
+    : "";
 
-  const htmlAlertas = atrasadasAluguel.map(_htmlAlertaCasa).join("");
-  const htmlOutras = outrasPendencias.length ? _htmlAlertaOutrasPendencias(outrasPendencias) : "";
-
-  secaoAlertas.innerHTML = htmlAlertas + htmlOutras;
+  secaoAlertas.innerHTML = htmlResumo + htmlAlertasCasas;
 }
 
 montarMenu("painel");

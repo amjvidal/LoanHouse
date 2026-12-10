@@ -17,6 +17,57 @@ function erroValidacao(campo, mensagem) {
   return erro;
 }
 
+export const RG_MIN_DIGITOS = 7;
+export const RG_MAX_DIGITOS = 11;
+
+export const URL_SERASA_VOCE_CONSULTA = "https://www.serasa.com.br/voceconsulta/";
+
+export const STATUS_SERASA = Object.freeze({
+  NAO_CONSULTADO: "nao_consultado",
+  SEM_RESTRICOES: "sem_restricoes",
+  COM_RESTRICOES: "com_restricoes",
+});
+
+export const ROTULO_STATUS_SERASA = Object.freeze({
+  [STATUS_SERASA.NAO_CONSULTADO]: "Não consultado",
+  [STATUS_SERASA.SEM_RESTRICOES]: "Sem restrições",
+  [STATUS_SERASA.COM_RESTRICOES]: "Com restrições",
+});
+
+export function interpretarStatusSerasa(valor) {
+  const texto = String(valor ?? "").trim().toLowerCase();
+  if (!texto) return STATUS_SERASA.NAO_CONSULTADO;
+  if (texto === STATUS_SERASA.SEM_RESTRICOES || texto.includes("sem restri")) {
+    return STATUS_SERASA.SEM_RESTRICOES;
+  }
+  if (texto === STATUS_SERASA.COM_RESTRICOES || texto.includes("com restri") || texto.includes("pend")) {
+    return STATUS_SERASA.COM_RESTRICOES;
+  }
+  return STATUS_SERASA.NAO_CONSULTADO;
+}
+
+export function normalizarRegistroSerasa(dados = {}, dataPadrao = "") {
+  const situacao = interpretarStatusSerasa(dados.serasaSituacao ?? dados.situacao ?? dados.serasaStatus ?? dados.status);
+  const observacao = String(dados.serasaObservacao ?? dados.observacao ?? "").trim().slice(0, 240);
+  const dataInformada = String(dados.serasaData ?? dados.data ?? "").trim();
+
+  if (situacao === STATUS_SERASA.NAO_CONSULTADO) {
+    return {
+      serasaSituacao: STATUS_SERASA.NAO_CONSULTADO,
+      serasaStatus: ROTULO_STATUS_SERASA[STATUS_SERASA.NAO_CONSULTADO],
+      serasaData: "",
+      serasaObservacao: "",
+    };
+  }
+
+  return {
+    serasaSituacao: situacao,
+    serasaStatus: ROTULO_STATUS_SERASA[situacao],
+    serasaData: dataInformada || dataPadrao,
+    serasaObservacao: observacao,
+  };
+}
+
 export function apenasDigitos(valor) {
   return String(valor ?? "").replace(/\D/g, "");
 }
@@ -27,6 +78,31 @@ export function formatarCpf(valor) {
   if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
   if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+}
+
+export function formatarRg(valor) {
+  const d = apenasDigitos(valor).slice(0, RG_MAX_DIGITOS);
+  if (!d) return "";
+  if (d.length <= 1) return d;
+  if (d.length <= 4) return `${d.slice(0, 1)}.${d.slice(1)}`;
+  if (d.length <= 7) return `${d.slice(0, 1)}.${d.slice(1, 4)}.${d.slice(4)}`;
+  if (d.length === 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+  if (d.length === 9) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}-${d.slice(8)}`;
+  if (d.length === 10) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}-${d.slice(8, 10)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}`;
+}
+
+function normalizarRg(valor) {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return "";
+  // Preserva sufixo de órgão/UF caso já exista em registros antigos (ex.: "8.456.321-PE" ou "5.432.100 SDS/PE").
+  if (/[A-Za-z]/.test(texto)) {
+    const matchSufixo = texto.match(/([-\s]+[A-Za-z][A-Za-z/\s-]*)$/);
+    const sufixo = matchSufixo ? matchSufixo[1].replace(/\s+/g, " ") : "";
+    const numero = formatarRg(texto);
+    return sufixo ? `${numero}${sufixo}` : texto;
+  }
+  return formatarRg(texto);
 }
 
 export function mascararCpf(valor) {
@@ -60,10 +136,33 @@ export function formatarTelefone(valor) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7, 11)}`;
 }
 
-export function cpfTemFormatoValido(valor) {
+export function cpfValido(valor) {
   const d = apenasDigitos(valor);
   if (d.length !== 11) return false;
   if (/^(\d)\1{10}$/.test(d)) return false;
+
+  const calcularDigito = (base, pesoInicial) => {
+    let soma = 0;
+    for (let i = 0; i < base.length; i++) {
+      soma += Number(base[i]) * (pesoInicial - i);
+    }
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+
+  const digito1 = calcularDigito(d.slice(0, 9), 10);
+  if (digito1 !== Number(d[9])) return false;
+
+  const digito2 = calcularDigito(d.slice(0, 10), 11);
+  return digito2 === Number(d[10]);
+}
+
+export const cpfTemFormatoValido = cpfValido;
+
+export function rgTemFormatoValido(valor) {
+  const d = apenasDigitos(valor);
+  if (d.length < RG_MIN_DIGITOS || d.length > RG_MAX_DIGITOS) return false;
+  if (/^(\d)\1+$/.test(d)) return false;
   return true;
 }
 
@@ -81,8 +180,13 @@ export function validarInquilino(dados = {}) {
     throw erroValidacao("nomeCompleto", "Informe o nome completo do inquilino.");
   }
 
-  if (!cpfTemFormatoValido(dados.cpf)) {
-    throw erroValidacao("cpf", "Informe um CPF válido com 11 números.");
+  if (!cpfValido(dados.cpf)) {
+    throw erroValidacao("cpf", "Informe um CPF válido.");
+  }
+
+  const rgBruto = String(dados.rg ?? "").trim();
+  if (rgBruto && !rgTemFormatoValido(rgBruto)) {
+    throw erroValidacao("rg", `Informe um RG válido (entre ${RG_MIN_DIGITOS} e ${RG_MAX_DIGITOS} números).`);
   }
 
   if (!telefoneTemFormatoValido(dados.telefone)) {
@@ -102,8 +206,16 @@ export function validarInquilino(dados = {}) {
     }
 
     const cpfConjuge = apenasDigitos(conjuge.cpf);
-    if (cpfConjuge && !cpfTemFormatoValido(cpfConjuge)) {
-      throw erroValidacao("conjuge.cpf", "Informe um CPF válido com 11 números para o cônjuge.");
+    if (cpfConjuge && !cpfValido(cpfConjuge)) {
+      throw erroValidacao("conjuge.cpf", "Informe um CPF válido para o cônjuge.");
+    }
+
+    const rgConjuge = String(conjuge.rg ?? "").trim();
+    if (rgConjuge && !rgTemFormatoValido(rgConjuge)) {
+      throw erroValidacao(
+        "conjuge.rg",
+        `Informe um RG válido (entre ${RG_MIN_DIGITOS} e ${RG_MAX_DIGITOS} números) para o cônjuge.`
+      );
     }
 
     const telConjuge = apenasDigitos(conjuge.telefone);
@@ -125,7 +237,7 @@ export function normalizarDadosInquilino(dados = {}) {
     ? {
       nomeCompleto: String(conjugeBruto.nomeCompleto ?? "").trim(),
       cpf: cpfConjuge ? formatarCpf(cpfConjuge) : "",
-      rg: String(conjugeBruto.rg ?? "").trim(),
+      rg: normalizarRg(conjugeBruto.rg),
       telefone: telConjuge ? formatarTelefone(telConjuge) : "",
     }
     : null;
@@ -133,7 +245,7 @@ export function normalizarDadosInquilino(dados = {}) {
   return {
     nomeCompleto: String(dados.nomeCompleto).trim(),
     cpf: formatarCpf(dados.cpf),
-    rg: String(dados.rg ?? "").trim(),
+    rg: normalizarRg(dados.rg),
     telefone: formatarTelefone(dados.telefone),
     estadoCivil,
     fotoUrl: dados.fotoUrl ? String(dados.fotoUrl).trim() : null,
@@ -149,8 +261,16 @@ export function validarFiador(dados = {}) {
     throw erroValidacao("nomeCompleto", "Informe o nome completo do fiador.");
   }
 
-  if (!cpfTemFormatoValido(dados.cpf)) {
-    throw erroValidacao("cpf", "Informe um CPF válido com 11 números para o fiador.");
+  if (!cpfValido(dados.cpf)) {
+    throw erroValidacao("cpf", "Informe um CPF válido para o fiador.");
+  }
+
+  const rgBruto = String(dados.rg ?? "").trim();
+  if (rgBruto && !rgTemFormatoValido(rgBruto)) {
+    throw erroValidacao(
+      "rg",
+      `Informe um RG válido (entre ${RG_MIN_DIGITOS} e ${RG_MAX_DIGITOS} números) para o fiador.`
+    );
   }
 
   if (!telefoneTemFormatoValido(dados.telefone)) {
@@ -169,7 +289,7 @@ export function normalizarDadosFiador(dados = {}) {
   return {
     nomeCompleto: String(dados.nomeCompleto).trim(),
     cpf: formatarCpf(dados.cpf),
-    rg: String(dados.rg ?? "").trim(),
+    rg: normalizarRg(dados.rg),
     telefone: formatarTelefone(dados.telefone),
     endereco: String(dados.endereco).trim(),
   };
