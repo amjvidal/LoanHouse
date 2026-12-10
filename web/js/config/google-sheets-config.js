@@ -4,6 +4,6 @@
 export const googleSheetsConfig = {
   clientId: "380047214558-6m60vi0qb4tq1llu63j79sebvcmb77f0.apps.googleusercontent.com",
   scope: "https://www.googleapis.com/auth/drive.file",
-  // Conta sugerida por padrão na tela do Google (trocar pelo e-mail do Marcos quando o login dele estiver ativo).
-  loginHint: "tlucasmatheus@gmail.com",
+  // Vazio para sugerir automaticamente o e-mail da conta logada no LoanHouse.
+  loginHint: "",
 };
