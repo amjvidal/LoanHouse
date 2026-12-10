@@ -1,11 +1,17 @@
 // Componente visual autocontido para listar, cadastrar, editar e excluir fiadores de um inquilino.
 import {
+  RG_MAX_DIGITOS,
+  RG_MIN_DIGITOS,
+  apenasDigitos,
   atualizarFiador,
+  cpfValido,
   criarFiador,
   excluirFiador,
   formatarCpf,
+  formatarRg,
   formatarTelefone,
   listarFiadores,
+  rgTemFormatoValido,
   validarFiador,
 } from "../services/inquilinos.js";
 import { abrirModalConfirmacao } from "./modal-confirmacao.js";
@@ -108,10 +114,12 @@ export async function montarSecaoFiadores(alvo, inquilinoId) {
           <div class="campo">
             <label for="fiador-cpf">CPF</label>
             <input id="fiador-cpf" name="cpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+            <span class="campo__alerta" data-alerta-fiador="cpf" role="alert" hidden></span>
           </div>
           <div class="campo">
             <label for="fiador-rg">RG (opcional)</label>
-            <input id="fiador-rg" name="rg" type="text" placeholder="Ex.: 5.432.100 SDS/PE">
+            <input id="fiador-rg" name="rg" type="text" inputmode="numeric" maxlength="14" placeholder="Ex.: 5.432.100">
+            <span class="campo__alerta" data-alerta-fiador="rg" role="alert" hidden></span>
           </div>
         </div>
 
@@ -138,17 +146,37 @@ export async function montarSecaoFiadores(alvo, inquilinoId) {
   const btnCancelar = container.querySelector("[data-cancelar-fiador]");
   const btnSalvar = container.querySelector("[data-salvar-fiador]");
 
+  function definirAlertaFiador(nome, mensagem = "") {
+    const el = form[nome];
+    const elAlerta = form.querySelector(`[data-alerta-fiador="${nome}"]`);
+    if (mensagem) {
+      el?.classList.add("input--obrigatorio");
+      el?.setAttribute("aria-invalid", "true");
+      if (elAlerta) {
+        elAlerta.textContent = mensagem;
+        elAlerta.hidden = false;
+      }
+    } else {
+      el?.classList.remove("input--obrigatorio");
+      el?.removeAttribute("aria-invalid");
+      if (elAlerta) {
+        elAlerta.textContent = "";
+        elAlerta.hidden = true;
+      }
+    }
+  }
+
   function limparErrosVisuais() {
     CAMPOS_FIADOR.forEach((nome) => {
-      form[nome]?.classList.remove("input--obrigatorio");
-      form[nome]?.removeAttribute("aria-invalid");
+      definirAlertaFiador(nome, "");
     });
     elErro.hidden = true;
   }
 
-  function destacarCampo(nomeCampo) {
+  function destacarCampo(nomeCampo, mensagem = "") {
     const el = nomeCampo ? form[nomeCampo] : null;
     if (!el) return;
+    definirAlertaFiador(nomeCampo, mensagem);
     el.classList.add("input--obrigatorio");
     el.setAttribute("aria-invalid", "true");
     el.focus();
@@ -200,14 +228,43 @@ export async function montarSecaoFiadores(alvo, inquilinoId) {
 
   CAMPOS_FIADOR.forEach((nome) => {
     form[nome]?.addEventListener("input", () => {
-      form[nome].classList.remove("input--obrigatorio");
-      form[nome].removeAttribute("aria-invalid");
+      if (nome !== "cpf" && nome !== "rg") {
+        definirAlertaFiador(nome, "");
+      }
       elErro.hidden = true;
     });
   });
 
   form.cpf.addEventListener("input", () => {
     form.cpf.value = formatarCpf(form.cpf.value);
+    const digitos = apenasDigitos(form.cpf.value);
+    if (digitos.length === 11 && !cpfValido(digitos)) {
+      definirAlertaFiador("cpf", "CPF inválido. Verifique os números digitados.");
+    } else {
+      definirAlertaFiador("cpf", "");
+    }
+  });
+
+  form.cpf.addEventListener("blur", () => {
+    const digitos = apenasDigitos(form.cpf.value);
+    if (digitos && !cpfValido(digitos)) {
+      definirAlertaFiador("cpf", "Informe um CPF válido com 11 números.");
+    }
+  });
+
+  form.rg.addEventListener("input", () => {
+    form.rg.value = formatarRg(form.rg.value);
+    const digitos = apenasDigitos(form.rg.value);
+    if (!digitos || rgTemFormatoValido(digitos)) {
+      definirAlertaFiador("rg", "");
+    }
+  });
+
+  form.rg.addEventListener("blur", () => {
+    const digitos = apenasDigitos(form.rg.value);
+    if (digitos && !rgTemFormatoValido(digitos)) {
+      definirAlertaFiador("rg", `Informe um RG válido (entre ${RG_MIN_DIGITOS} e ${RG_MAX_DIGITOS} números).`);
+    }
   });
 
   form.telefone.addEventListener("input", () => {
@@ -269,7 +326,7 @@ export async function montarSecaoFiadores(alvo, inquilinoId) {
       fecharFormulario();
       await recarregarFiadores();
     } catch (erro) {
-      destacarCampo(erro?.campo);
+      destacarCampo(erro?.campo, erro?.message || "");
       elErro.textContent = erro?.message || "Não foi possível salvar o fiador.";
       elErro.hidden = false;
     } finally {

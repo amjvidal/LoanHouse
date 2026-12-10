@@ -148,3 +148,48 @@ export function ordenarCasasPorPrioridade(casas = [], opcoes) {
     return String(a.codigo || "").localeCompare(String(b.codigo || ""), "pt-BR");
   });
 }
+
+// Consolida os totais de pendências exibidos no resumo do topo do painel.
+export function resumirPendenciasPainel(casas = [], opcoes) {
+  const comPendencia = [];
+  const atrasadasAluguel = [];
+  const comOutrasPendencias = [];
+  const contagemTipos = { aluguel: 0, iptu: 0, agua: 0, luz: 0 };
+  let totalAlugueisAtrasados = 0;
+  let valorTotalAtrasado = 0;
+
+  for (const casa of casas) {
+    const pendencias = listarPendenciasCasa(casa, opcoes);
+    if (!pendencias.length) continue;
+
+    comPendencia.push(casa);
+
+    const temAluguel = pendencias.some((p) => p.tipo === "aluguel");
+    const outras = pendencias.filter((p) => p.tipo !== "aluguel");
+
+    if (temAluguel) {
+      atrasadasAluguel.push(casa);
+      contagemTipos.aluguel += 1;
+      const qtd = Number(casa.quantidadeAtrasos || 1);
+      totalAlugueisAtrasados += Number.isFinite(qtd) && qtd > 0 ? qtd : 1;
+      const valor = Number(casa.valorAtrasado || 0);
+      valorTotalAtrasado += Number.isFinite(valor) ? valor : 0;
+    }
+
+    if (outras.length) {
+      comOutrasPendencias.push({ casa, pendencias: outras });
+      for (const p of outras) {
+        if (p.tipo in contagemTipos) contagemTipos[p.tipo] += 1;
+      }
+    }
+  }
+
+  return {
+    totalImoveis: comPendencia.length,
+    atrasadasAluguel,
+    comOutrasPendencias,
+    totalAlugueisAtrasados,
+    valorTotalAtrasado: Math.round(valorTotalAtrasado * 100) / 100,
+    contagemTipos,
+  };
+}

@@ -7,12 +7,23 @@ import { db } from "./firebase.js";
 import {
   ESTADO_CIVIL,
   ESTADOS_CIVIS,
+  RG_MAX_DIGITOS,
+  RG_MIN_DIGITOS,
+  ROTULO_STATUS_SERASA,
+  STATUS_SERASA,
+  URL_SERASA_VOCE_CONSULTA,
+  apenasDigitos,
+  cpfValido,
   formatarCpf,
+  formatarRg,
   formatarTelefone,
+  interpretarStatusSerasa,
   mascararCpf,
   mascararRg,
   normalizarDadosFiador,
   normalizarDadosInquilino,
+  normalizarRegistroSerasa,
+  rgTemFormatoValido,
   validarFiador,
   validarInquilino,
 } from "../utils/validacao-inquilino.js";
@@ -20,12 +31,23 @@ import {
 export {
   ESTADO_CIVIL,
   ESTADOS_CIVIS,
+  RG_MAX_DIGITOS,
+  RG_MIN_DIGITOS,
+  ROTULO_STATUS_SERASA,
+  STATUS_SERASA,
+  URL_SERASA_VOCE_CONSULTA,
+  apenasDigitos,
+  cpfValido,
   formatarCpf,
+  formatarRg,
   formatarTelefone,
+  interpretarStatusSerasa,
   mascararCpf,
   mascararRg,
   normalizarDadosFiador,
   normalizarDadosInquilino,
+  normalizarRegistroSerasa,
+  rgTemFormatoValido,
   validarFiador,
   validarInquilino,
 };
@@ -72,6 +94,20 @@ export async function atualizarInquilino(id, dados) {
     ...normalizado,
     atualizadoEm: serverTimestamp(),
   });
+}
+
+export async function registrarConsultaSerasa(id, registro) {
+  const idLimpo = String(id ?? "").trim();
+  if (!idLimpo) {
+    throw new Error("ID do inquilino inválido para registrar a consulta ao Serasa.");
+  }
+  const dataHoje = new Date().toLocaleDateString("pt-BR");
+  const normalizado = normalizarRegistroSerasa(registro, dataHoje);
+  await updateDoc(doc(db, "inquilinos", idLimpo), {
+    ...normalizado,
+    atualizadoEm: serverTimestamp(),
+  });
+  return normalizado;
 }
 
 export async function excluirInquilino(id) {

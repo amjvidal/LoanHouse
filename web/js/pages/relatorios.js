@@ -11,6 +11,11 @@ import {
   gerarEvolucaoUltimosMeses,
   gerarRelatorioMensal,
 } from "../services/relatorios.js";
+import {
+  exportarRelatorioGoogleSheets,
+  integracaoGoogleSheetsConfigurada,
+  temTokenGoogleSheetsAtivo,
+} from "../services/google-sheets.js";
 import { formatarMesAno, navegarMes } from "../utils/calendario.js";
 import { hojeISO } from "../utils/situacao.js";
 import { formatarDataBr } from "../utils/validacao-contrato.js";
@@ -20,6 +25,7 @@ import { ROTULOS_TIPO_CONTA } from "../utils/validacao-conta.js";
 const elMesAno = document.querySelector("[data-mes-ano]");
 const elSubtitulo = document.querySelector("[data-subtitulo-relatorio]");
 const elErro = document.querySelector("[data-erro-relatorios]");
+const elAvisoPlanilha = document.querySelector("[data-aviso-planilha]");
 const elKpis = document.querySelector("[data-kpis-relatorio]");
 const elGrafico = document.querySelector("[data-grafico-evolucao]");
 const elResumoExtrato = document.querySelector("[data-resumo-extrato]");
@@ -31,13 +37,15 @@ const elOperacional = document.querySelector("[data-resumo-operacional]");
 const btnMesAnterior = document.querySelector("#btn-mes-anterior");
 const btnProximoMes = document.querySelector("#btn-proximo-mes");
 const btnMesAtual = document.querySelector("#btn-mes-atual");
-const btnExportarCsv = document.querySelector("#btn-exportar-csv");
+const btnGoogleSheets = document.querySelector("#btn-google-sheets");
+const elTextoPlanilha = document.querySelector("[data-texto-planilha]");
 const btnImprimir = document.querySelector("#btn-imprimir");
 
 const hoje = hojeISO();
 let anoExibido = Number(hoje.slice(0, 4));
 let mesExibido = Number(hoje.slice(5, 7));
 let filtroAtual = FILTROS_EXTRATO.TODOS;
+let usuarioAtual = null;
 
 let baseDados = {
   casas: [],
@@ -140,10 +148,12 @@ function renderizarGraficoEvolucao(evolucao, refSelecionada) {
       const seg = calcularSegmentosBarraEvolucao(m, maiorValor, 150);
       const selecionado = m.referencia === refSelecionada;
       const idClip = `clip-barra-evolucao-${idx}`;
+      const nomeMes = m.nomeMes || String(m.rotuloMes || "").split("/")[0];
       const ariaDescricao = `${m.rotuloMes}: recebido ${formatarMoeda(m.receitaRecebida)}, pendente ${formatarMoeda(m.valorPendente)}, atrasado ${formatarMoeda(m.valorAtrasado)}`;
 
       return `
         <div class="grafico-coluna${selecionado ? " grafico-coluna--ativo" : ""}">
+          <span class="grafico-coluna__nome-mes">${escaparHtml(nomeMes)}</span>
           <span class="grafico-coluna__total" title="Previsto: ${escaparHtml(formatarMoeda(m.receitaPrevista))}">${escaparHtml(formatarMoeda(m.receitaRecebida))}</span>
           <svg class="grafico-coluna__svg" viewBox="0 0 56 150" width="56" height="150" role="img" aria-label="${escaparHtml(ariaDescricao)}">
             <defs>
@@ -456,6 +466,39 @@ function mudarMes(delta) {
   renderizarRelatorio();
 }
 
+function ocultarAvisoPlanilha() {
+  if (!elAvisoPlanilha) return;
+  elAvisoPlanilha.innerHTML = "";
+  elAvisoPlanilha.className = "aviso-planilha";
+  elAvisoPlanilha.hidden = true;
+}
+
+function mostrarAvisoPlanilha(tipo, mensagem, { urlPlanilha = "", oferecerCsv = false } = {}) {
+  if (!elAvisoPlanilha) return;
+  elAvisoPlanilha.className = `aviso-planilha aviso-planilha--${tipo}`;
+
+  const acoes = [];
+  if (urlPlanilha) {
+    acoes.push(
+      `<a class="botao botao--primario botao--compacto" href="${escaparHtml(urlPlanilha)}" target="_blank" rel="noopener noreferrer">Abrir planilha no Google</a>`
+    );
+  }
+  if (oferecerCsv) {
+    acoes.push(
+      `<button class="botao botao--secundario botao--compacto" type="button" data-baixar-csv-fallback>Baixar CSV</button>`
+    );
+  }
+  acoes.push(
+    `<button class="botao botao--secundario botao--compacto" type="button" data-fechar-aviso-planilha>Fechar</button>`
+  );
+
+  elAvisoPlanilha.innerHTML = `
+    <p class="aviso-planilha__texto">${escaparHtml(mensagem)}</p>
+    <div class="aviso-planilha__acoes">${acoes.join("")}</div>
+  `;
+  elAvisoPlanilha.hidden = false;
+}
+
 function exportarCsv() {
   if (!relatorioAtual) return;
   const conteudo = gerarCsvRelatorioMensal(relatorioAtual);
@@ -470,6 +513,69 @@ function exportarCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function abrirNoGooglePlanilhas() {
+  if (!relatorioAtual || !btnGoogleSheets) return;
+  ocultarAvisoPlanilha();
+
+  if (!integracaoGoogleSheetsConfigurada()) {
+    mostrarAvisoPlanilha(
+      "alerta",
+      "A integração direta com o Google Planilhas ainda aguarda o Client ID OAuth 2.0 em google-sheets-config.js. Enquanto isso, você pode baixar o arquivo CSV.",
+      { oferecerCsv: true }
+    );
+    return;
+  }
+
+  const emailConta = usuarioAtual?.email || "";
+  const abaPreAberta = temTokenGoogleSheetsAtivo(emailConta)
+    ? window.open("", "_blank")
+    : null;
+
+  if (abaPreAberta) {
+    try {
+      abaPreAberta.document.title = "Gerando planilha · LoanHouse";
+      abaPreAberta.document.body.innerHTML =
+        "<p style='font-family:sans-serif;padding:32px;color:#1e293b;'>Gerando sua planilha no Google Planilhas, aguarde...</p>";
+    } catch {
+      // Ignora restrições de documento na aba recém-aberta.
+    }
+  }
+
+  btnGoogleSheets.disabled = true;
+  if (elTextoPlanilha) elTextoPlanilha.textContent = "Gerando planilha...";
+
+  try {
+    const resultado = await exportarRelatorioGoogleSheets(relatorioAtual, { emailConta });
+    let abriuAutomatico = false;
+
+    if (abaPreAberta && !abaPreAberta.closed) {
+      abaPreAberta.location.href = resultado.spreadsheetUrl;
+      abriuAutomatico = true;
+    } else {
+      const novaAba = window.open(resultado.spreadsheetUrl, "_blank", "noopener,noreferrer");
+      abriuAutomatico = Boolean(novaAba);
+    }
+
+    const msg = abriuAutomatico
+      ? `Planilha "${resultado.titulo}" criada e aberta no Google Planilhas.`
+      : `Planilha "${resultado.titulo}" criada no Google Drive! Clique no botão ao lado para abrir.`;
+
+    mostrarAvisoPlanilha("sucesso", msg, { urlPlanilha: resultado.spreadsheetUrl });
+  } catch (erro) {
+    if (abaPreAberta && !abaPreAberta.closed) {
+      abaPreAberta.close();
+    }
+    mostrarAvisoPlanilha(
+      "erro",
+      erro?.message || "Não foi possível abrir o relatório no Google Planilhas.",
+      { oferecerCsv: true }
+    );
+  } finally {
+    btnGoogleSheets.disabled = false;
+    if (elTextoPlanilha) elTextoPlanilha.textContent = "Abrir no Google Planilhas";
+  }
+}
+
 btnMesAnterior?.addEventListener("click", () => mudarMes(-1));
 btnProximoMes?.addEventListener("click", () => mudarMes(1));
 btnMesAtual?.addEventListener("click", () => {
@@ -477,8 +583,16 @@ btnMesAtual?.addEventListener("click", () => {
   mesExibido = Number(hoje.slice(5, 7));
   renderizarRelatorio();
 });
-btnExportarCsv?.addEventListener("click", exportarCsv);
+btnGoogleSheets?.addEventListener("click", abrirNoGooglePlanilhas);
 btnImprimir?.addEventListener("click", () => window.print());
+
+elAvisoPlanilha?.addEventListener("click", (e) => {
+  if (e.target.closest("[data-fechar-aviso-planilha]")) {
+    ocultarAvisoPlanilha();
+  } else if (e.target.closest("[data-baixar-csv-fallback]")) {
+    exportarCsv();
+  }
+});
 
 elFiltrosExtrato?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-filtro]");
@@ -491,6 +605,7 @@ montarMenu("relatorios");
 preencherCabecalhoUsuario();
 
 exigirLogin(async (usuario) => {
+  usuarioAtual = usuario;
   preencherCabecalhoUsuario(usuario);
   try {
     if (elErro) elErro.hidden = true;
