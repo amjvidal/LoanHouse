@@ -1,5 +1,6 @@
 {
   "name": "gerenciador-imobiliario-web",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Site do Gerenciador Imobiliário (HTML, CSS e JavaScript puro). O package.json serve só para as ferramentas de verificação e testes.",

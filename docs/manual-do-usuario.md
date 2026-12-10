@@ -6,7 +6,7 @@ Guia prático para o **Marcos** e sua família usarem o sistema no dia a dia par
 
 ## 1. Como entrar e sair do sistema
 
-1. Abra o endereço do site **LoanHouse** no navegador (computador ou celular).
+1. Abra o endereço oficial do **LoanHouse** no navegador (computador ou celular): **https://leanhouse.web.app**.
 2. Digite seu **e-mail** e sua **senha** e clique em **Entrar**.
    - Se quiser conferir o que digitou na senha, clique no ícone de olho dentro do campo.
 3. Para sair com segurança quando terminar, clique em **Sair (Logout)** na parte inferior do menu lateral.
@@ -19,9 +19,9 @@ Guia prático para o **Marcos** e sua família usarem o sistema no dia a dia par
 
 Logo ao entrar, você vê a tela **Pendências**, que mostra o que precisa de atenção imediata:
 
-- **Alertas de atraso no topo:** exibem o total de casas com aluguel vencido.
+- **Resumo geral no topo:** mostra de forma consolidada o total de imóveis com pendências, o valor total em aluguéis atrasados e os chips clicáveis dos imóveis com água, luz ou IPTU pendentes.
+- **Alertas de aluguel por imóvel:** exibem cada casa com aluguel vencido, dias de atraso e o botão **Cobrar via WhatsApp** com mensagem pronta contendo nome do inquilino, bairro da casa e data de vencimento.
 - **Cartões de imóveis com pendência:** listam casas com aluguel atrasado, água pendente, luz pendente ou IPTU em aberto.
-- **Cobrar pelo WhatsApp:** nos imóveis com aluguel atrasado, clique no botão **Cobrar no WhatsApp** para abrir a conversa já com uma mensagem pronta contendo o nome do inquilino, o bairro da casa e a data de vencimento.
 - **Abrir detalhes:** clique em **Ver casa** em qualquer cartão para ir direto à ficha daquele imóvel.
 
 ---
@@ -73,11 +73,12 @@ No menu lateral, clique em **Inquilinos** para consultar todos os locatários ca
 ### Cadastrar ou editar um inquilino
 1. Clique em **Cadastrar Inquilino**.
 2. Preencha **Nome completo**, **CPF**, **RG**, **Telefone** e **Estado civil**.
-   - Se selecionar **Casado(a)** ou **União estável**, informe também os dados do cônjuge.
+   - **CPF** e **RG** são formatados automaticamente enquanto você digita e validados em tempo real (dígitos verificadores oficiais do CPF e quantidade de dígitos do RG entre 7 e 11 números).
+   - Se selecionar **Casado(a)**, informe também os dados do cônjuge.
 3. Na ficha do inquilino existente, você também pode:
    - Cadastrar ou remover **Fiadores** (nome, CPF, RG, telefone e endereço).
-   - Registrar a situação da consulta ao **Serasa**.
-   - Enviar **fotos e documentos** pessoais do inquilino.
+   - Clicar em **Consultar CPF no Serasa** para copiar o CPF, abrir o portal oficial *Serasa Você Consulta* e registrar manualmente o resultado (**Sem restrições**, **Com restrições** ou **Não consultado**) com observação.
+   - Enviar **fotos e documentos** pessoais do inquilino (incluindo o PDF do relatório do Serasa, se desejar).
 
 ---
 
@@ -87,8 +88,8 @@ No menu lateral, clique em **Calendário**:
 
 - **Navegar pelos meses:** use os botões **Anterior**, **Hoje** e **Próximo**.
 - **Vencimentos automáticos:** todos os vencimentos de aluguel dos contratos ativos aparecem no dia correspondente (em azul quando pendentes/pagos, em vermelho quando atrasados).
-- **Compromissos manuais:** clique em **Novo compromisso** (ou em qualquer dia) para agendar visitas, vistorias, manutenções ou reuniões, com horário opcional e casa vinculada.
-- **Relatórios mensais:** clique em **Relatórios Mensais** no menu (ou role até a seção de relatórios no calendário) para acompanhar o resumo do mês.
+- **Compromissos manuais:** clique em **Novo compromisso** (ou em qualquer dia) para agendar visitas, vistorias, manutenções ou reuniões, com horário opcional e código da casa vinculada exibido no calendário.
+- **Relatórios mensais:** clique em **Relatórios** no menu lateral para acompanhar KPIs financeiros e de ocupação, gráfico de evolução dos últimos 6 meses (com o nome de cada mês), extrato por imóvel com filtros, resumo de água/luz/IPTU, resumo operacional, **Imprimir / PDF** e **Abrir no Google Planilhas** diretamente em 3 abas prontas.
 
 ---
 
