@@ -18,7 +18,7 @@ O projeto tem duas partes, que usam **o mesmo banco de dados** (Firebase). Fotos
 
 - **Painel de Pendências (`painel.html`):** resumo consolidado de pendências no topo (total de imóveis, soma de atrasos e chips clicáveis de água/luz/IPTU), seguido dos alertas individuais por casa com cobrança rápida via **WhatsApp** com mensagem pronta.
 - **Casas (`casas.html` e `casa.html`):** cadastro com busca automática de endereço por CEP (ViaCEP), geração automática de código (`BAIRRO-NUM`), vínculo de contratos com geração de mensalidades, baixa/reabertura de pagamentos, histórico de inquilinos, controle de IPTU/água/luz, galeria de fotos e documentos (Supabase Storage) e registro de reclamações.
-- **Inquilinos (`inquilinos.html` e `inquilino.html`):** ficha completa com cônjuge, fiadores, validação real de CPF e RG com formatação automática, consulta prática ao Serasa (atalho oficial + registro manual de resultado) e arquivos anexados.
+- **Inquilinos (`inquilinos.html` e `inquilino.html`):** ficha completa com cônjuge, fiadores, validação real de CPF e RG com formatação automática, contato rápido via WhatsApp e arquivos anexados.
 - **Calendário (`calendario.html`):** grade mensal com projeção de vencimentos e criação/edição/exclusão de compromissos (visitas, vistorias, manutenções) exibindo o código da casa vinculada.
 - **Relatórios Mensais (`relatorios.html`):** KPIs financeiros e de ocupação, gráfico vetorial (SVG) de evolução dos últimos 6 meses com nome do mês, extrato filtrável, contas/IPTU, resumo operacional, impressão/PDF e exportação direta para o **Google Planilhas** (com fallback CSV).
 - **Parceiros (`parceiros.html`):** agenda de prestadores de serviço com busca sem acento.

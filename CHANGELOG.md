@@ -23,9 +23,8 @@ Primeira versão de produção entregue para o Marcos e sua família, publicada 
   - Upload e gestão de **fotos e documentos (PDF/imagens)** em bucket privado no **Supabase Storage**.
   - Registro e resolução de **reclamações e chamados** da casa.
 - **Inquilinos, Cônjuge e Fiadores (`web/inquilinos.html`, `web/inquilino.html`):**
-  - Cadastro completo com suporte a cônjuge e subcoleção de fiadores.
+  - Cadastro completo com suporte a cônjuge, subcoleção de fiadores e contato rápido via WhatsApp.
   - Validação real dos **2 dígitos verificadores do CPF**, validação do número de dígitos do **RG (7 a 11 números)** e formatação automática enquanto digita (inquilino, cônjuge e fiador).
-  - Consulta prática ao **Serasa** (cópia automática do CPF + atalho para o portal oficial *Serasa Você Consulta* e registro manual de resultado `Sem restrições`, `Com restrições` ou `Não consultado`, data e observação).
 - **Calendário e Compromissos (`web/calendario.html`):** grade mensal com projeção de vencimentos de aluguel, exibição do código da casa nos eventos e cadastro/edição/exclusão de compromissos (visitas, vistorias, manutenções e reuniões).
 - **Relatórios Mensais (`web/relatorios.html`):**
   - Cartões de KPIs financeiros e de ocupação, gráfico vetorial (SVG) de evolução dos últimos 6 meses com nome do mês em cada coluna e compatibilidade total com impressão/PDF.

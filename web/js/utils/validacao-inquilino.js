@@ -20,54 +20,6 @@ function erroValidacao(campo, mensagem) {
 export const RG_MIN_DIGITOS = 7;
 export const RG_MAX_DIGITOS = 11;
 
-export const URL_SERASA_VOCE_CONSULTA = "https://www.serasa.com.br/voceconsulta/";
-
-export const STATUS_SERASA = Object.freeze({
-  NAO_CONSULTADO: "nao_consultado",
-  SEM_RESTRICOES: "sem_restricoes",
-  COM_RESTRICOES: "com_restricoes",
-});
-
-export const ROTULO_STATUS_SERASA = Object.freeze({
-  [STATUS_SERASA.NAO_CONSULTADO]: "Não consultado",
-  [STATUS_SERASA.SEM_RESTRICOES]: "Sem restrições",
-  [STATUS_SERASA.COM_RESTRICOES]: "Com restrições",
-});
-
-export function interpretarStatusSerasa(valor) {
-  const texto = String(valor ?? "").trim().toLowerCase();
-  if (!texto) return STATUS_SERASA.NAO_CONSULTADO;
-  if (texto === STATUS_SERASA.SEM_RESTRICOES || texto.includes("sem restri")) {
-    return STATUS_SERASA.SEM_RESTRICOES;
-  }
-  if (texto === STATUS_SERASA.COM_RESTRICOES || texto.includes("com restri") || texto.includes("pend")) {
-    return STATUS_SERASA.COM_RESTRICOES;
-  }
-  return STATUS_SERASA.NAO_CONSULTADO;
-}
-
-export function normalizarRegistroSerasa(dados = {}, dataPadrao = "") {
-  const situacao = interpretarStatusSerasa(dados.serasaSituacao ?? dados.situacao ?? dados.serasaStatus ?? dados.status);
-  const observacao = String(dados.serasaObservacao ?? dados.observacao ?? "").trim().slice(0, 240);
-  const dataInformada = String(dados.serasaData ?? dados.data ?? "").trim();
-
-  if (situacao === STATUS_SERASA.NAO_CONSULTADO) {
-    return {
-      serasaSituacao: STATUS_SERASA.NAO_CONSULTADO,
-      serasaStatus: ROTULO_STATUS_SERASA[STATUS_SERASA.NAO_CONSULTADO],
-      serasaData: "",
-      serasaObservacao: "",
-    };
-  }
-
-  return {
-    serasaSituacao: situacao,
-    serasaStatus: ROTULO_STATUS_SERASA[situacao],
-    serasaData: dataInformada || dataPadrao,
-    serasaObservacao: observacao,
-  };
-}
-
 export function apenasDigitos(valor) {
   return String(valor ?? "").replace(/\D/g, "");
 }

@@ -1213,7 +1213,7 @@ input:focus, select:focus, textarea:focus {
 
 .ficha-inquilino-atalhos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 460px);
   gap: 18px;
   margin-bottom: 24px;
 }
@@ -1228,91 +1228,10 @@ input:focus, select:focus, textarea:focus {
   font-size: 16px;
   border-radius: 10px;
 }
-.botao--serasa {
-  color: var(--cor-primaria);
-  background: #ffffff;
-  border: 1px solid #dbe2ea;
-}
-.botao--serasa:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
 .bloco-acao-ficha__legenda {
   margin: 0;
   font-size: 14px;
   color: var(--cor-texto-suave);
-}
-.serasa-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.serasa-status__data {
-  font-size: 14px;
-  color: var(--cor-texto-suave);
-}
-.serasa-status__acao {
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid #d5e2ef;
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--cor-primaria);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s, border-color .15s;
-}
-.serasa-status__acao:hover {
-  background: #edf4fb;
-  border-color: var(--cor-primaria);
-}
-.serasa-status__obs {
-  margin: 0;
-  font-size: 14px;
-  color: #334155;
-  background: #f8fafc;
-  border: 1px solid #e6ebf1;
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-.serasa-aviso-copia {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #edf4fb;
-  border: 1px solid #c5dcf2;
-  color: var(--cor-primaria);
-  font-size: 14px;
-  font-weight: 600;
-}
-.painel-serasa {
-  margin-top: 4px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #dbe2ea;
-  display: grid;
-  gap: 12px;
-}
-.painel-serasa__titulo {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--cor-texto);
-}
-.painel-serasa .opcao-status.opcao-status--ativa:not(.opcao-status--pago):not(.opcao-status--pendente) {
-  background: #eef2f7;
-  border: 1.5px solid #475569;
-  color: #1e293b;
-}
-.painel-serasa__acoes {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .campo-com-icone {

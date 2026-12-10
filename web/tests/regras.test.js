@@ -29,18 +29,14 @@ import {
 } from "../js/utils/sessao.js";
 import { validarCasa } from "../js/utils/validacao-casa.js";
 import {
-  STATUS_SERASA,
-  URL_SERASA_VOCE_CONSULTA,
   cpfValido,
   formatarCpf,
   formatarRg,
   formatarTelefone,
-  interpretarStatusSerasa,
   mascararCpf,
   mascararRg,
   normalizarDadosFiador,
   normalizarDadosInquilino,
-  normalizarRegistroSerasa,
   rgTemFormatoValido,
   validarFiador,
   validarInquilino,
@@ -385,37 +381,6 @@ test("validação e normalização de inquilino e cônjuge", () => {
       conjuge: { nomeCompleto: "Maria", rg: "1234" },
     }),
     (e) => e.campo === "conjuge.rg"
-  );
-
-  // Registro manual da consulta ao Serasa e compatibilidade com registros antigos
-  assert.match(URL_SERASA_VOCE_CONSULTA, /^https:\/\/www\.serasa\.com\.br\//);
-  assert.equal(interpretarStatusSerasa(""), STATUS_SERASA.NAO_CONSULTADO);
-  assert.equal(interpretarStatusSerasa("Sem restrições"), STATUS_SERASA.SEM_RESTRICOES);
-  assert.equal(interpretarStatusSerasa("Com restrições"), STATUS_SERASA.COM_RESTRICOES);
-
-  assert.deepEqual(normalizarRegistroSerasa({}, "10/12/2026"), {
-    serasaSituacao: STATUS_SERASA.NAO_CONSULTADO,
-    serasaStatus: "Não consultado",
-    serasaData: "",
-    serasaObservacao: "",
-  });
-  assert.deepEqual(
-    normalizarRegistroSerasa({ situacao: STATUS_SERASA.COM_RESTRICOES, observacao: "  1 pendência  " }, "10/12/2026"),
-    {
-      serasaSituacao: STATUS_SERASA.COM_RESTRICOES,
-      serasaStatus: "Com restrições",
-      serasaData: "10/12/2026",
-      serasaObservacao: "1 pendência",
-    }
-  );
-  assert.deepEqual(
-    normalizarRegistroSerasa({ serasaStatus: "Sem restrições", serasaData: "01/12/2026" }, "10/12/2026"),
-    {
-      serasaSituacao: STATUS_SERASA.SEM_RESTRICOES,
-      serasaStatus: "Sem restrições",
-      serasaData: "01/12/2026",
-      serasaObservacao: "",
-    }
   );
 });
 

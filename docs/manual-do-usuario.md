@@ -76,9 +76,9 @@ No menu lateral, clique em **Inquilinos** para consultar todos os locatários ca
    - **CPF** e **RG** são formatados automaticamente enquanto você digita e validados em tempo real (dígitos verificadores oficiais do CPF e quantidade de dígitos do RG entre 7 e 11 números).
    - Se selecionar **Casado(a)**, informe também os dados do cônjuge.
 3. Na ficha do inquilino existente, você também pode:
+   - Chamar o inquilino direto no **WhatsApp** com mensagem pré-escrita.
    - Cadastrar ou remover **Fiadores** (nome, CPF, RG, telefone e endereço).
-   - Clicar em **Consultar CPF no Serasa** para copiar o CPF, abrir o portal oficial *Serasa Você Consulta* e registrar manualmente o resultado (**Sem restrições**, **Com restrições** ou **Não consultado**) com observação.
-   - Enviar **fotos e documentos** pessoais do inquilino (incluindo o PDF do relatório do Serasa, se desejar).
+   - Enviar **fotos e documentos** pessoais do inquilino.
 
 ---
 
